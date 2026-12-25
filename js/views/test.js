@@ -1,4 +1,5 @@
-import { h, pad, scope } from '../core.js';
+import { h, scope } from '../core.js';
+import { EFFECTS, display } from '../device.js';
 import { LEVELS, clutter, din, noise } from '../noise.js';
 import { GROUPS, TESTS } from '../registry.js';
 import { session } from '../session.js';
@@ -57,10 +58,23 @@ function noisePanel(t, changed) {
     h('div', { class: 'noiserow' }, h('span', { class: 'label', text: 'Noise' }), seg, sound), text);
 }
 
+function devicePanel(t) {
+  const line = (name, effect) => h('div', null, h('dt', { text: name }), h('dd', { text: effect }));
+  const rows = (t.device || []).map(k => line(...EFFECTS[k]));
+  if (!rows.length) rows.push(line('Screen and input delay', 'No effect'));
+  rows.push(line('Internet speed', 'No effect'));
+  const list = h('dl', null, rows);
+  if (t.device) {
+    display().then(d => list.prepend(line('Your screen now', `About ${d.hz} Hz, ${d.frame.toFixed(1)} ms a frame`)));
+  }
+  return h('section', { class: 'device', 'aria-label': 'What your device changes' },
+    h('h2', { class: 'label', text: 'What your device changes' }), list);
+}
+
 export function testView(t, leave) {
   const idx = TESTS.indexOf(t);
   const group = GROUPS.find(g => g.id === t.group);
-  const place = `${group.name} · ${pad(idx + 1)} / ${pad(TESTS.length)}`;
+  const place = group.name;
   const prev = TESTS[(idx + TESTS.length - 1) % TESTS.length];
   const next = TESTS[(idx + 1) % TESTS.length];
   const key = () => t.id + (t.noise ? noise.suffix() : '');
@@ -90,7 +104,7 @@ export function testView(t, leave) {
       store.add(key(), score);
     }
     const record = valid && (!before.n || (t.lower ? score < before.best : score > before.best));
-    const note = !valid ? 'No score' : !before.n ? 'First record' : record ? 'New best' : `Best ${fmt(t, before.best)} ${unitOf(t, before.best)}`;
+    const note = !valid ? 'No score' : !before.n ? 'First record' : record ? 'New best' : 'Saved';
     const plan = session();
     const step = plan.steps.some(s => s.test === t) && plan.next && plan.next.test !== t ? plan.next.test : null;
     const again = h('button', { class: 'btn' + (step ? ' ghost' : ''), type: 'button', text: 'Again', onclick: start });
@@ -134,6 +148,7 @@ export function testView(t, leave) {
       h('h1', { text: t.name }),
       h('p', { class: 'rule', text: t.rule }),
       records,
+      devicePanel(t),
       t.side && t.side(() => { info.textContent = t.status(); }),
       h('nav', { class: 'pager label', 'aria-label': 'Adjacent tests' },
         h('a', { href: `#/${prev.id}`, text: `← ${prev.name}` }),

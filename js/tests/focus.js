@@ -1,6 +1,6 @@
-import { avg, h, plural, rand, shuffle } from '../core.js';
+import { avg, h, rand, shuffle } from '../core.js';
 import { flicker } from '../noise.js';
-import { corner, finishInterference, onPick, onPress, onSide, series, sides } from './shared.js';
+import { corner, finishErrors, finishInterference, onPick, onPress, onSide, series, sides } from './shared.js';
 
 export function inhibit(stage, sc, done) {
   const TOTAL = 24;
@@ -18,8 +18,8 @@ export function inhibit(stage, sc, done) {
 
   const finish = () => {
     const acc = Math.round((TOTAL - errors) / TOTAL * 100);
-    if (!rts.length || acc < 80) return done(null, `Accuracy ${acc}% · below 80%, not recorded`);
-    done(avg(rts), `Accuracy ${acc}% · ${plural(errors, 'error')}`);
+    if (!rts.length || acc < 80) return done(null, `Accuracy ${acc}% · times are saved from 80%`);
+    done(avg(rts), `Accuracy ${acc}%`);
   };
   const next = () => {
     if (++i >= TOTAL) return finish();
@@ -113,6 +113,34 @@ export function flanker(stage, sc, done) {
   onSide(sc, field, series(sc, TOTAL, i => plan[i].right, paint, count, finishInterference(done, plan)));
 }
 
+export function match(stage, sc, done) {
+  const TOTAL = 20;
+  const SIZE = 16;
+  const LIT = 6;
+  const plan = shuffle(Array.from({ length: TOTAL }, (_, i) => i % 2 === 0)).map(same => {
+    const order = shuffle([...Array(SIZE).keys()]);
+    const left = order.slice(0, LIT);
+    return { same, left, right: same ? left : order.slice(1, LIT + 1) };
+  });
+  const mark = h('div', { class: 'mark' });
+  const boards = [0, 1].map(() => h('div', { class: 'twin' }, Array.from({ length: SIZE }, () => h('i'))));
+  const pair = h('div', { class: 'twins', hidden: true }, boards);
+  const count = corner();
+  const field = h('div', { class: 'field plain' }, mark, pair, count, sides('← Different', 'Same →'));
+  stage.replaceChildren(field);
+
+  const paint = (kind, i) => {
+    const on = kind === 'cue';
+    if (on) {
+      [plan[i].left, plan[i].right].forEach((lit, b) =>
+        [...boards[b].children].forEach((c, k) => c.classList.toggle('on', lit.includes(k))));
+    } else mark.dataset.kind = kind;
+    pair.hidden = !on;
+    mark.hidden = on;
+  };
+  onSide(sc, field, series(sc, TOTAL, i => plan[i].same, paint, count, finishErrors(done), 8000));
+}
+
 export function track(stage, sc, done, noise) {
   const S = 46;
   let level = 1;
@@ -194,7 +222,7 @@ export function track(stage, sc, done, noise) {
       arena.classList.add('locked');
       el.classList.add('wrong');
       dots.forEach(d => { if (d.hot) d.el.classList.add('lit'); });
-      sc.after(1300, () => done(level - 1, `Lost a target at level ${level}`));
+      sc.after(1300, () => done(level - 1, `Reached level ${level}`));
       return;
     }
     el.classList.add('hit');

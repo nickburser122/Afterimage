@@ -5,7 +5,6 @@ import { clean, deck, stats, store } from '../store.js';
 import { fmt, unitOf } from './format.js';
 
 let notice = '';
-let seen = false;
 
 function exportRecords() {
   const d = store.all();
@@ -40,16 +39,15 @@ async function importRecords(f) {
   }
 }
 
-function row(t, d) {
+function row(t) {
   const s = stats([t.id], t.lower);
   const loud = stats(noiseIds(t), t.lower);
-  return h('a', { class: 'row', href: `#/${t.id}`, style: `--d:${d}` },
-    h('span', { class: 'no', text: pad(TESTS.indexOf(t) + 1) }),
+  return h('a', { class: 'row', href: `#/${t.id}` },
     h('span', { class: 'name', text: t.name }),
     h('span', { class: 'rule', text: t.rule }),
     h('span', { class: 'bestcol' },
       h('b', { text: fmt(t, s.best) }),
-      h('small', { text: (s.n ? unitOf(t, s.best) : 'no record') + (loud.n ? ` · noise ${fmt(t, loud.best)}` : '') })));
+      h('small', { text: (s.n ? unitOf(t, s.best) : 'no runs yet') + (loud.n ? ` · noise ${fmt(t, loud.best)}` : '') })));
 }
 
 function today() {
@@ -65,18 +63,35 @@ function today() {
         h('span', { class: 'name', text: test.name }))))));
 }
 
+function stare() {
+  const START = 'Stare at the dot for 12 seconds';
+  const text = h('span', { class: 'starecap', role: 'status', text: START });
+  const b = h('button', { class: 'stare', type: 'button', 'aria-label': 'Start the afterimage' }, h('i'));
+  const set = (state, words) => {
+    b.dataset.state = state;
+    text.textContent = words;
+  };
+  b.addEventListener('click', () => {
+    if (b.dataset.state) return;
+    set('on', 'Keep your eyes on the dot');
+    setTimeout(() => {
+      set('off', 'The colour you see now is made by your eyes');
+      setTimeout(() => set('', START), 8000);
+    }, 12000);
+  });
+  return h('div', { class: 'illusion' }, b, text);
+}
+
 export function homeView(only, refresh) {
   const shown = only ? [only] : GROUPS;
-  let k = 0;
   const groups = shown.map(g => {
     const list = TESTS.filter(t => t.group === g.id);
     return h('section', { class: 'group', 'aria-labelledby': `group-${g.id}` },
       h('div', { class: 'grouphead' },
-        only ? h('p', { class: 'label', id: `group-${g.id}`, text: plural(list.length, 'test') }) : h('h2', { class: 'label', id: `group-${g.id}`, text: g.name }),
-        h('p', { class: 'label', text: g.note })),
-      h('div', { class: 'index' }, list.map(t => row(t, seen ? (k++ * .3).toFixed(1) : k++))));
+        only ? h('h2', { id: `group-${g.id}`, text: plural(list.length, 'test') }) : h('h2', { id: `group-${g.id}`, text: g.name }),
+        !only && h('p', { text: g.note })),
+      h('div', { class: 'index' }, list.map(row)));
   });
-  seen = true;
 
   const note = notice;
   notice = '';
@@ -101,9 +116,9 @@ export function homeView(only, refresh) {
 
   return h('section', { class: 'home' },
     h('div', { class: 'head' },
-      only ? h('h1', { text: only.name }) : h('h1', null, 'After', h('em', { text: 'image' })),
-      h('p', { class: 'label', text: only ? only.note : `${TESTS.length} tests of speed, focus and memory` })),
-    !only && today(),
+      only ? h('h1', { text: only.name }) : h('h1', { text: 'Afterimage' }),
+      h('p', { text: only ? only.note : `${TESTS.length} tests of speed, focus and memory` })),
+    !only && h('div', { class: 'hero' }, today(), stare()),
     groups,
     h('div', { class: 'foot' },
       h('span', { class: 'label' + (note ? ' note' : ''), role: 'status', text: note || 'Records stay in this browser' }),

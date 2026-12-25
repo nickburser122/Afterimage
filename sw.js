@@ -1,10 +1,11 @@
-const CACHE = 'afterimage-v1';
+const CACHE = 'afterimage-v2';
 const ASSETS = [
   'index.html',
   'css/style.css',
   'css/bold.css',
   'js/main.js',
   'js/core.js',
+  'js/device.js',
   'js/store.js',
   'js/noise.js',
   'js/registry.js',
@@ -15,14 +16,14 @@ const ASSETS = [
   'js/views/format.js',
   'js/tests/shared.js',
   'js/tests/speed.js',
+  'js/tests/frames.js',
   'js/tests/focus.js',
+  'js/tests/numbers.js',
   'js/tests/memory.js',
   'js/tests/recall.js',
   'fonts/geist.woff2',
   'fonts/geist-mono.woff2',
-  'fonts/jetbrains-mono.woff2',
-  'fonts/instrument-serif.woff2',
-  'fonts/instrument-serif-italic.woff2'
+  'fonts/unbounded.woff2'
 ];
 const ROOT = new URL('./', location).href;
 const INDEX = ROOT + 'index.html';

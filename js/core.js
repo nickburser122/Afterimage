@@ -65,9 +65,10 @@ export function scope() {
       return id;
     },
     cancel(id) { clearTimeout(id); timers.delete(id); },
-    frame(fn) { requestAnimationFrame(() => { if (!dead) fn(); }); },
+    frame(fn) { requestAnimationFrame(ts => { if (!dead) fn(ts); }); },
     wait(ms) { return new Promise(res => this.after(ms, res)); },
     on(target, type, fn, opts) {
+      if (dead) return;
       target.addEventListener(type, fn, opts);
       offs.push(() => target.removeEventListener(type, fn, opts));
     },

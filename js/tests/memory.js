@@ -1,4 +1,4 @@
-import { h, pickOne, plural, shuffle } from '../core.js';
+import { h, pickOne, shuffle } from '../core.js';
 import { flicker, storm } from '../noise.js';
 import { corner, entry, onPick, onPress } from './shared.js';
 
@@ -41,8 +41,7 @@ export function sequence(stage, sc, done, noise) {
       board.classList.add('locked');
       c.classList.add('wrong');
       cells[seq[pos]].classList.add('lit');
-      const step = pos + 1;
-      sc.after(1000, () => done(seq.length - 1, `Missed step ${step} of ${seq.length}`));
+      sc.after(1000, () => done(seq.length - 1, `Reached length ${seq.length}`));
       return;
     }
     const on = c.classList.contains('tap');
@@ -90,7 +89,7 @@ const span = backwards => (stage, sc, done, noise) => {
           const v = raw.replace(/\D/g, '');
           if (!v) return;
           if (v === want) { n++; round(); }
-          else done(n > 3 ? n - 1 : 0, `Wanted ${want} · entered ${v}`);
+          else done(n > 3 ? n - 1 : 0, `Answer ${want} · entered ${v}`);
         }
       });
       field.replaceChildren(form, corner(title));
@@ -165,7 +164,7 @@ export function grid(stage, sc, done, noise) {
       lives--;
       status();
       board.querySelectorAll('.cell').forEach((x, j) => { if (targets.has(j)) x.classList.add('lit'); });
-      sc.after(1100, () => (lives ? round() : done(cleared, `Stopped at level ${level}`)));
+      sc.after(1100, () => (lives ? round() : done(cleared, `Reached level ${level}`)));
     }
   });
   round();
@@ -198,7 +197,7 @@ export function order(stage, sc, done) {
       open = false;
       board.classList.remove('masked');
       c.classList.add('wrong');
-      sc.after(1300, () => done(n > 4 ? n - 1 : 0, `Missed number ${pos + 1} of ${n}`));
+      sc.after(1300, () => done(n > 4 ? n - 1 : 0, `Reached ${n} numbers`));
       return;
     }
     c.classList.add('hit');
@@ -256,7 +255,7 @@ export function nback(stage, sc, done) {
       glyph.textContent = '';
       await sc.wait(300);
     }
-    if (errors > 2) return done(n - 1, `Stopped at ${n}-back · ${plural(errors, 'error')}`);
+    if (errors > 2) return done(n - 1, `Reached ${n}-back`);
     n++;
     block();
   };
@@ -311,7 +310,7 @@ export function dual(stage, sc, done) {
       await sc.wait(200);
     }
     keys.forEach(k => { k.dataset.kind = ''; });
-    if (errors > 4) return done(n - 1, `Stopped at ${n}-back · ${plural(errors, 'error')}`);
+    if (errors > 4) return done(n - 1, `Reached ${n}-back`);
     n++;
     block();
   };

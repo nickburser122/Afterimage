@@ -34,7 +34,7 @@ export function reaction(stage, sc, done) {
   };
   const early = () => {
     sc.cancel(timer);
-    set('early', 'Too soon', 'Press to retry');
+    set('early', 'Early', 'Press to go again');
   };
   onPress(sc, field, () => {
     const now = performance.now();
@@ -98,7 +98,7 @@ export function aim(stage, sc, done) {
       return;
     }
     times.push(performance.now() - t0);
-    if (times.length >= TOTAL) return done(avg(times), `${TOTAL} targets · ${plural(misses, 'miss')}`);
+    if (times.length >= TOTAL) return done(avg(times), `${TOTAL} targets · ${plural(misses, 'extra tap')}`);
     place();
   });
   place();
@@ -131,7 +131,7 @@ export function timing(stage, sc, done) {
   const move = () => {
     if (state !== 'run') return;
     const p = (performance.now() - t0) / dur;
-    if (p >= 1) return set('missed', 'Missed', 'Press to retry');
+    if (p >= 1) return set('missed', 'Passed', 'Press to go again');
     dot.style.transform = `translate3d(${(p * w).toFixed(1)}px,0,0)`;
     sc.frame(move);
   };

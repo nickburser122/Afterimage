@@ -9,10 +9,10 @@ const icon = document.querySelector('link[rel=icon]');
 
 const icons = {
   bold: icon.getAttribute('href'),
-  calm: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230d1211'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='%237be0b0' stroke-width='3' stroke-linecap='round' stroke-dasharray='40 53.4' transform='rotate(-90 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%237be0b0'/%3E%3C/svg%3E"
+  calm: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1a30'/%3E%3Ccircle cx='20' cy='16' r='8' fill='%23ffd84d'/%3E%3Ccircle cx='12' cy='16' r='8' fill='%232f5fe0'/%3E%3C/svg%3E"
 };
 const faces = {
-  bold: ['400 1em "Instrument Serif"', 'italic 400 1em "Instrument Serif"', '400 1em "JetBrains Mono"', '500 1em "JetBrains Mono"'],
+  bold: ['800 1em Unbounded', '400 1em Geist'],
   calm: ['400 1em Geist', '500 1em "Geist Mono"']
 };
 
