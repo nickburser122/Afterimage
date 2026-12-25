@@ -1,111 +1,67 @@
-# Reaction Time
+# Mashwar
 
-Static single-page trainer for reaction speed, focus and memory, thirteen tests. English only, no build step, no backend, no network requests beyond its own files. Works offline after the first load.
+Static, dependency-free scheduler that builds a weekly facility-visit plan in the browser with a native JavaScript solver.
 
-Copied from `github.com/nickburser122/reaction-time-lite`. Deployed at https://reaction-time-lite.vercel.app.
+## Entry
+- `index.html` — the whole app
+- `js/solver.js` — `solvePlan(config)`; runs in a Web Worker, falls back to the main thread
+- `js/app.js` — UI, state, persistence
+- `css/style.css` — identity, light / dark / system theme, self-hosted `@font-face` rules
+- `fonts/` — Readex Pro and Reem Kufi variable fonts (latin, latin-ext, arabic), served locally
+- `sw.js` — service worker that precaches every file of the app
+- Brand mark (favicon + header): an M drawn as a route between two stops; tapping it in the header returns to the top of the page
 
-## Version 4
+## Fast rules and people search
+- Rules: pick any number of people and any number of places (or people), then Add once. The button shows how many rules it will create
+- Picker: type part of a name and press Enter to pick the highlighted match, repeat, then Enter on the empty field to close. Backspace on the empty field removes the last pick, Tab closes and moves on, arrows walk the list
+- Group buttons in the picker: Clinical, Admin, Men, Women for people; Main, Contracted for places; tap again to unselect
+- Never with / always with accept groups on both sides; the same group on both sides makes every pair once
+- Rules that share the same verb, strictness and target show as one tag. Its x removes all of them, a name's x removes only that person, and strict / loose switches them together
+- People: Find a person filters the list as you type; `/` jumps there, Enter opens the best match, Esc clears
+- Add visit: the same search, Enter chooses the highlighted person
+- Search ignores Arabic diacritics and treats أ إ آ ا, ى ي and ة ه as the same letters
+- Rules are still stored one per person, so existing data and backups are unchanged
 
-Three focus tests and an interference mode. Stored records are untouched.
+## Features
+- Add visit: pick a day, a class and any people. "Fill the rest" lets the solver complete the team, "Only these people" keeps exactly the chosen team. Chosen people are pinned, the day is fixed, an off day is switched on and the day's max is raised if needed
+- Make the most of the days: Strict / Prefer / Off (default Prefer), spreads visits so every active day gets one where possible
+- Max visits per person: 2 by default, stepper in People and field in Settings, optional max per person. A higher personal visits target replaces it. When it causes a shortage the plan offers a one-tap raise if that would cover the seats
+- Route header: one stop per active day with its number of visits
+- Week: switch days on/off, per-day max places (blank = global default)
+- Places: count per class (Main / Contracted), Near · Mid · Far toggle, fixed or automatic day, gender mix and seat counts per place
+- People: pool, gender, target visits, off days, in/out for the week, general favor (Any · Near · Mid · Far)
+- Rules: must go to · never goes to · never with · always with, each one Strict or Loose (tap its tag to switch); is near · is far from override a place's distance for one person
+- Tap a name in the plan to pin it, block it from that place, or mark that day off; "fix day" locks a place's day
+- Settings, each with its own strictness: back-to-back days (never / avoid / allow), near-only days (strict / prefer / off), distance favors (strict / prefer / off), gender mix (strict / prefer), max places per day (strict / prefer), visit targets (strict / prefer); plus favored class, minimal-change strength, team sizes, effort, live solve
+- Re-solving keeps the current plan as a baseline and minimizes changes; Reshuffle produces a different plan
+- When a week is impossible the best-effort plan is shown with every broken strict rule listed; unmet loose preferences sit in a collapsed list
+- Arabic text output (`اليوم: الموقع — اسم - اسم`) with Copy and Copy without places (`اليوم: اسم - اسم`)
+- Export / Import of the whole configuration as a JSON backup, with Undo
+- `Ctrl/Cmd + Enter` solves
+- No native widgets: custom dropdowns (keyboard: arrows, Home/End, Esc), switches, steppers and a two-tap reset
 
-- Flanker (new): five arrows, answer the centre one. 20 trials (8 matching, 12 clashing), mean ms of correct answers, interference shown per run, runs under 80% accuracy are not recorded.
-- Track (new): dots are marked, then all look alike and drift for five seconds; pick the marked ones. Starts at 2 of 8, rises to 5 of 10, then only gets faster. One wrong pick ends the run. Score is the highest level cleared.
-- N-Back (new): letters one at a time; press when the letter matches the one N steps back. Starts at 1-back, 14 scored letters with 5 matches per block. Up to two errors (missed matches plus false presses) pass the block and raise N. Score is the highest N cleared.
-- Noise (new): optional interference on Digits, Sequence, Grid and Track, switched on the test page, off by default.
-  - Digits: stray numbers pop up around the number while it is shown, then fill the screen for 2.6 s before the entry field appears.
-  - Sequence: red decoy tiles flash during playback; only the solid tiles count.
-  - Grid: red decoys flicker while the pattern is shown and for 0.9 s after it hides.
-  - Track: dots flash red at random while moving.
-- Noise runs are kept apart from normal runs, so the two never mix in best, mean or trend. The index shows the noise best next to the normal one.
-- Noise shows fast-changing content. It is not softened by the reduced-motion setting, so leave it off if flicker is a problem.
-- `sw.js` cache name is now `reaction-time-v2`; the old cache is removed on activation.
+## Solver
+Simulated annealing with restarts over two variable sets (place → day, seat → person). Strict rules cost 1000 each, loose rules 45–50, distance favors 14 per step, other preferences 2–60, so a zero-conflict plan always wins when one exists.
 
-## Version 3
+- Exact repair: after annealing, one place at a time, and pairs of places on deeper levels, are re-solved by bounded exhaustive search over days and people
+- Proof: a lower bound on the cost is computed first; a plan that reaches it is marked "proven best" and the search stops
+- Speed: every move is scored incrementally (only the touched places, people and days are recomputed)
+- Effort: Quick = one pass. Auto = first plan shown at once, then the worker keeps digging (ruin-and-rebuild + polish) for up to 1.2 s, or up to 6 s while strict conflicts remain. Deep = up to 5 s / 15 s. Each better plan found replaces the shown one; search stops early when it stalls
+- Worker: `js/solver.js` runs in a Web Worker; a new edit cancels the running search. Without workers it runs on the main thread capped at 0.9 s
+- Impossible weeks: before searching, seats are compared with what each pool can cover (days off, back-to-back ban, strict targets) and places with the day maxima; a shortfall is listed as a `Why:` line above the broken rules
+- Distance: a place is near / mid / far for everyone unless an "is near / is far from" rule overrides it for one person
+- Near-only days: far places are out; once any place is near for a person, only near ones count for them
+- Changing a favor, a place's distance or a rule's strictness re-solves with the minimal-change weight eased, so the preference shows up without a reshuffle
 
-- Offline: `sw.js` caches the page, both stylesheets, the script and all five fonts on the first visit. Later visits are served from that cache and refreshed in the background, so an update shows on the second load after it ships. Needs HTTPS or localhost.
-- Timing (new): a dot sweeps along a track at a random speed; press as it crosses the line. Five trials, score is the mean error in ms. Letting the dot run off the end is retried.
-- Order (new): numbers appear on a 5x5 board; tap them in ascending order. They hide after the first tap. Starts at 4, grows by one, one mistake ends the run. Score is the longest set cleared.
-- No sound test: audio output latency differs too much between devices to compare results.
-- Stored records are untouched; the two new tests use the ids `timing` and `order` in the same object.
-
-## Version 2
-
-Same eight tests, same look, same stored records. This version changes how it feels and where its assets come from.
-
-- Fonts are local files in `fonts/`; nothing is loaded from a CDN or any other host. The active skin's fonts are preloaded before first paint.
-- Index rows slide with a transform instead of animating padding, so hovering no longer re-lays out the list.
-- Aim targets move with a transform and restart their pulse without forcing a layout on every hit; the same applies to the miss flash and the Sequence tap flash.
-- Reaction trial pips are kept between trials, so they fade in instead of being rebuilt.
-- The index cascade plays in full once per visit; returning to the index uses a much shorter one.
-- The page no longer shifts sideways when the scrollbar appears or disappears between views.
-- On touch screens: no grey tap flash on links and buttons, no sticky hover border on tiles, no page drag or pull-to-refresh while aiming or during a run.
-- No new test was added.
-
-## Themes
-
-Two skins share one layout, one script and one set of sizes.
-
-| Skin | Look | Files |
-| --- | --- | --- |
-| Bold (default) | Instrument Serif and JetBrains Mono, lime on ink, grain, square stage with corner brackets; paper light mode | `css/bold.css`, scoped under `:root[data-skin=bold]` on top of the Calm base |
-| Calm | Geist and Geist Mono, mint on slate, rounded stage | `css/style.css` |
-
-- Header has two controls: skin (Bold / Calm) and mode (Auto / Light / Dark). Every skin works in every mode.
-- Switching crossfades through the View Transitions API; browsers without it, runs in progress and reduced-motion settings switch instantly.
-- The other skin's fonts are warmed after load so the first switch does not flash fallback type.
-- Browser bar colour and favicon follow the active skin and mode.
-- Preferences live in `localStorage`: `reaction-time.skin` (`bold` or `calm`) and `reaction-time.theme` (`light` or `dark`, absent for auto). Scores stay in `reaction-time.v1`, untouched.
-
-## Entry paths
-
-| Path | View |
-| --- | --- |
-| `index.html` or `#/` | Index of all tests with personal bests |
-| `#/reaction` | Reaction: five trials, mean in ms, false starts are retried |
-| `#/inhibit` | Go / No-Go: 24 stimuli (17 go, 7 no-go), mean go time in ms, runs under 80% accuracy are not recorded |
-| `#/choice` | Choice: 20 arrows, left or right, mean ms of correct answers, runs under 80% accuracy are not recorded |
-| `#/stroop` | Stroop: 20 colour words (8 matching, 12 clashing), answer the ink colour, mean ms of correct answers, interference shown per run, runs under 80% accuracy are not recorded |
-| `#/aim` | Aim: 20 targets, mean ms per target, misses counted |
-| `#/timing` | Timing: five sweeps, press on the line, mean error in ms, overruns are retried |
-| `#/sequence` | Sequence: 3x3 pattern that grows by one, score is the longest sequence repeated |
-| `#/digits` | Digits: number span starting at 3 digits, score is the longest number recalled |
-| `#/grid` | Grid: tile pattern recall, three lives, score is the highest level cleared |
-| `#/flanker` | Flanker: 20 arrow rows, answer the centre arrow, mean ms of correct answers, runs under 80% accuracy are not recorded |
-| `#/track` | Track: follow the marked dots among identical ones, score is the highest level cleared |
-| `#/nback` | N-Back: press on a match N letters back, score is the highest N cleared |
-| `#/order` | Order: numbers on a 5x5 board tapped in ascending order, hidden after the first tap, score is the longest set cleared |
-
-## Controls
-
-- Space or Enter starts a test and responds in Reaction, Go / No-Go and Timing; pointer and touch work everywhere.
-- Choice: Left and Right arrow keys, or tap that half of the stage.
-- Stroop: R, G, B, Y keys, or the four buttons under the word.
-- In Choice and Stroop a wrong answer or no answer within 2.5 s counts as an error; presses before the cue are ignored.
-- Flanker: Left and Right arrow keys, or tap that half of the stage. Same 2.5 s limit as Choice.
-- N-Back: Space, Enter or tap on a match; do nothing otherwise.
-- Track: tap or click the dots.
-- Noise: the switch under Start and under the result, on tests that support it. The side panel then shows the noise records.
-- Esc or Stop aborts a run; Esc outside a run returns to the index.
-- Each test page shows best, mean, run count and a trend line of the last 24 runs.
+## Offline
+No CDN or third-party requests: fonts, styles and scripts are all in this repository. On the first visit `sw.js` precaches the page, CSS, both scripts and all six font files; after that the app loads and solves with no network. Online, pages and scripts are fetched network-first so updates show immediately, with the cache as fallback; fonts are served cache-first. Service workers need HTTPS or `localhost`, so offline mode does not apply when the file is opened from disk or inside a sandboxed preview frame. When adding a file, list it in `CORE` in `sw.js` and bump the cache suffix (now `v5`).
 
 ## Storage
+`localStorage` key `mashwar.v1` (configuration, theme, last plan). No server, no tables. Plans saved by the earlier version load unchanged: places default to Mid, people to Any, rules to Strict.
 
-- `localStorage` key `reaction-time.v1`: `{ [testId]: [{ s: score, t: timestamp }] }`, last 200 runs per test. Unchanged from version 1, so existing records carry over on the same origin.
-- Noise runs use the ids `digits-noise`, `sequence-noise`, `grid-noise` and `track-noise` in the same object. Export, import and erase cover them.
-- `reaction-time.noise` is `1` while Noise is on, absent otherwise.
-- Records stay in the browser they were made in. "Erase records" on the index removes them after a second confirming click.
-- Export (index footer, shown once there are records) downloads `reaction-time-YYYY-MM-DD.json`: `{ app, version, exported, records }`, where `records` has the same shape as the stored object.
-- Import (index footer) reads such a file, or a raw copy of the stored object, and merges it: existing runs are kept, runs with the same score and timestamp are skipped, each test keeps its latest 200. Files over 2 MB or without any known test are rejected. When a test goes past 200, its oldest runs drop off, which can include runs already in this browser; malformed entries in a merged test are dropped too.
+## Testing
+Open `t2.html` and read the console: it compares the solver with exhaustive enumeration on small weeks, then checks day spreading, the visit max, added visits and larger weeks. It is not part of the app or the offline cache.
 
-## Files
-
-- `index.html` shell, theme and skin controls
-- `css/style.css` font faces, Calm visuals and shared layout
-- `css/bold.css` Bold skin and header tools
-- `js/app.js` router, tests, records
-- `sw.js` offline cache; add any new file to its `ASSETS` list
-- `fonts/` Geist, Geist Mono, JetBrains Mono (variable weight) and Instrument Serif regular and italic, WOFF2, Latin subset
-
-## Fonts
-
-The font files are Latin subsets. Arrows and the life dots in Grid are not in them and are drawn by the system font. All four families are published under the SIL Open Font License.
+## Not implemented
+- Proof for every week: without the "proven best" label the plan is the best one found, and a remaining conflict without a `Why:` line is not proven unavoidable
+- `Why:` lines cover seat and day capacity only, not rule combinations
