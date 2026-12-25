@@ -1,9 +1,23 @@
-const CACHE = 'reaction-time-v2';
+const CACHE = 'afterimage-v1';
 const ASSETS = [
   'index.html',
   'css/style.css',
   'css/bold.css',
-  'js/app.js',
+  'js/main.js',
+  'js/core.js',
+  'js/store.js',
+  'js/noise.js',
+  'js/registry.js',
+  'js/session.js',
+  'js/theme.js',
+  'js/views/home.js',
+  'js/views/test.js',
+  'js/views/format.js',
+  'js/tests/shared.js',
+  'js/tests/speed.js',
+  'js/tests/focus.js',
+  'js/tests/memory.js',
+  'js/tests/recall.js',
   'fonts/geist.woff2',
   'fonts/geist-mono.woff2',
   'fonts/jetbrains-mono.woff2',
@@ -29,7 +43,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('reaction-time-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => /^(reaction-time|afterimage)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

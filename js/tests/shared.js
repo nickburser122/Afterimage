@@ -1,0 +1,108 @@
+import { avg, h, isPress, plural, rand } from '../core.js';
+
+export function onPress(sc, field, press) {
+  sc.on(field, 'pointerdown', e => { e.preventDefault(); press(); });
+  sc.on(document, 'keydown', e => { if (isPress(e)) { e.preventDefault(); press(); } });
+}
+
+export function onPick(sc, root, selector, pick) {
+  sc.on(root, 'pointerdown', e => {
+    const el = e.target.closest(selector);
+    if (el) { e.preventDefault(); pick(el); }
+  });
+  sc.on(root, 'click', e => {
+    const el = e.target.closest(selector);
+    if (el && e.detail === 0) pick(el);
+  });
+}
+
+export function onSide(sc, field, press) {
+  sc.on(field, 'pointerdown', e => {
+    e.preventDefault();
+    const b = field.getBoundingClientRect();
+    press(e.clientX > b.left + b.width / 2);
+  });
+  sc.on(document, 'keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    if (!e.repeat) press(e.key === 'ArrowRight');
+  });
+}
+
+export const sides = () => [
+  h('div', { class: 'label side l', text: '← Left' }),
+  h('div', { class: 'label side r', text: 'Right →' })
+];
+
+export const corner = text => h('div', { class: 'label corner', text });
+
+export function series(sc, total, expect, paint, count, finish) {
+  const log = [];
+  let i = -1;
+  let state = 'gap';
+  let t0 = 0;
+  let timer = 0;
+  const next = () => {
+    if (++i >= total) return finish(log);
+    state = 'gap';
+    paint('fix', i);
+    count.textContent = `${i + 1} / ${total}`;
+    timer = sc.after(rand(600, 1400), show);
+  };
+  const feedback = (ok, rt) => {
+    state = 'fb';
+    sc.cancel(timer);
+    log.push(ok ? rt : null);
+    paint(ok ? 'ok' : 'bad', i);
+    sc.after(ok ? 260 : 520, next);
+  };
+  const show = () => {
+    state = 'pre';
+    paint('cue', i);
+    sc.frame(() => {
+      if (state !== 'pre') return;
+      t0 = performance.now();
+      state = 'live';
+      timer = sc.after(2500, () => feedback(false));
+    });
+  };
+  next();
+  return answer => {
+    const rt = performance.now() - t0;
+    if (state === 'live') feedback(rt >= 100 && answer === expect(i), rt);
+  };
+}
+
+const tally = log => {
+  const rts = log.filter(v => v != null);
+  const acc = Math.round(rts.length / log.length * 100);
+  return rts.length * 5 < log.length * 4
+    ? { text: `Accuracy ${acc}% · below 80%, not recorded` }
+    : { mean: avg(rts), text: `Accuracy ${acc}%` };
+};
+
+export const finishErrors = done => log => {
+  const r = tally(log);
+  if (r.mean == null) return done(null, r.text);
+  done(r.mean, `${r.text} · ${plural(log.filter(v => v == null).length, 'error')}`);
+};
+
+export const finishInterference = (done, plan) => log => {
+  const r = tally(log);
+  if (r.mean == null) return done(null, r.text);
+  const of = same => log.filter((v, i) => v != null && plan[i].same === same);
+  const gap = Math.round(avg(of(false)) - avg(of(true)));
+  done(r.mean, `${r.text} · interference ${gap < 0 ? '−' : '+'}${Math.abs(gap)} ms`);
+};
+
+export function entry({ label, max, numeric, submit }) {
+  const input = h('input', {
+    class: 'entry', type: 'text', inputmode: numeric ? 'numeric' : 'text', autocomplete: 'off',
+    autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: String(max), 'aria-label': label
+  });
+  const form = h('form', {
+    class: 'entryform',
+    onsubmit: e => { e.preventDefault(); submit(input.value); }
+  }, input, h('button', { class: 'btn', type: 'submit', text: 'Enter' }));
+  return { form, input };
+}

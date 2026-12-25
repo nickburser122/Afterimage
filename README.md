@@ -1,111 +1,93 @@
-# Reaction Time
+# Afterimage
 
-Static single-page trainer for reaction speed, focus and memory, thirteen tests. English only, no build step, no backend, no network requests beyond its own files. Works offline after the first load.
+Static trainer for reaction speed, focus, short-term and long-term memory. Seventeen tests, no build step, no backend, works offline after the first load over HTTPS or localhost.
 
-Copied from `github.com/nickburser122/reaction-time-lite`. Deployed at https://reaction-time-lite.vercel.app.
+Based on `github.com/nickburser122/reaction-time-lite`, formerly "Reaction Time". This version has not been deployed.
 
-## Version 4
+## What changed
 
-Three focus tests and an interference mode. Stored records are untouched.
+- New name, same two skins, fonts and colours.
+- Tests are grouped into Speed, Focus, Short-term and Long-term, each with its own page.
+- Today: a five-test session on the index that rotates daily and links from one result to the next test.
+- Four new tests: Glance, Reverse, Dual and Recall.
+- Noise covers sixteen tests, with three levels and optional sound.
+- The single script is split into modules driven by one registry.
 
-- Flanker (new): five arrows, answer the centre one. 20 trials (8 matching, 12 clashing), mean ms of correct answers, interference shown per run, runs under 80% accuracy are not recorded.
-- Track (new): dots are marked, then all look alike and drift for five seconds; pick the marked ones. Starts at 2 of 8, rises to 5 of 10, then only gets faster. One wrong pick ends the run. Score is the highest level cleared.
-- N-Back (new): letters one at a time; press when the letter matches the one N steps back. Starts at 1-back, 14 scored letters with 5 matches per block. Up to two errors (missed matches plus false presses) pass the block and raise N. Score is the highest N cleared.
-- Noise (new): optional interference on Digits, Sequence, Grid and Track, switched on the test page, off by default.
-  - Digits: stray numbers pop up around the number while it is shown, then fill the screen for 2.6 s before the entry field appears.
-  - Sequence: red decoy tiles flash during playback; only the solid tiles count.
-  - Grid: red decoys flicker while the pattern is shown and for 0.9 s after it hides.
-  - Track: dots flash red at random while moving.
-- Noise runs are kept apart from normal runs, so the two never mix in best, mean or trend. The index shows the noise best next to the normal one.
-- Noise shows fast-changing content. It is not softened by the reduced-motion setting, so leave it off if flicker is a problem.
-- `sw.js` cache name is now `reaction-time-v2`; the old cache is removed on activation.
-
-## Version 3
-
-- Offline: `sw.js` caches the page, both stylesheets, the script and all five fonts on the first visit. Later visits are served from that cache and refreshed in the background, so an update shows on the second load after it ships. Needs HTTPS or localhost.
-- Timing (new): a dot sweeps along a track at a random speed; press as it crosses the line. Five trials, score is the mean error in ms. Letting the dot run off the end is retried.
-- Order (new): numbers appear on a 5x5 board; tap them in ascending order. They hide after the first tap. Starts at 4, grows by one, one mistake ends the run. Score is the longest set cleared.
-- No sound test: audio output latency differs too much between devices to compare results.
-- Stored records are untouched; the two new tests use the ids `timing` and `order` in the same object.
-
-## Version 2
-
-Same eight tests, same look, same stored records. This version changes how it feels and where its assets come from.
-
-- Fonts are local files in `fonts/`; nothing is loaded from a CDN or any other host. The active skin's fonts are preloaded before first paint.
-- Index rows slide with a transform instead of animating padding, so hovering no longer re-lays out the list.
-- Aim targets move with a transform and restart their pulse without forcing a layout on every hit; the same applies to the miss flash and the Sequence tap flash.
-- Reaction trial pips are kept between trials, so they fade in instead of being rebuilt.
-- The index cascade plays in full once per visit; returning to the index uses a much shorter one.
-- The page no longer shifts sideways when the scrollbar appears or disappears between views.
-- On touch screens: no grey tap flash on links and buttons, no sticky hover border on tiles, no page drag or pull-to-refresh while aiming or during a run.
-- No new test was added.
-
-## Themes
-
-Two skins share one layout, one script and one set of sizes.
-
-| Skin | Look | Files |
-| --- | --- | --- |
-| Bold (default) | Instrument Serif and JetBrains Mono, lime on ink, grain, square stage with corner brackets; paper light mode | `css/bold.css`, scoped under `:root[data-skin=bold]` on top of the Calm base |
-| Calm | Geist and Geist Mono, mint on slate, rounded stage | `css/style.css` |
-
-- Header has two controls: skin (Bold / Calm) and mode (Auto / Light / Dark). Every skin works in every mode.
-- Switching crossfades through the View Transitions API; browsers without it, runs in progress and reduced-motion settings switch instantly.
-- The other skin's fonts are warmed after load so the first switch does not flash fallback type.
-- Browser bar colour and favicon follow the active skin and mode.
-- Preferences live in `localStorage`: `reaction-time.skin` (`bold` or `calm`) and `reaction-time.theme` (`light` or `dark`, absent for auto). Scores stay in `reaction-time.v1`, untouched.
-
-## Entry paths
+## Paths
 
 | Path | View |
 | --- | --- |
-| `index.html` or `#/` | Index of all tests with personal bests |
-| `#/reaction` | Reaction: five trials, mean in ms, false starts are retried |
-| `#/inhibit` | Go / No-Go: 24 stimuli (17 go, 7 no-go), mean go time in ms, runs under 80% accuracy are not recorded |
-| `#/choice` | Choice: 20 arrows, left or right, mean ms of correct answers, runs under 80% accuracy are not recorded |
-| `#/stroop` | Stroop: 20 colour words (8 matching, 12 clashing), answer the ink colour, mean ms of correct answers, interference shown per run, runs under 80% accuracy are not recorded |
-| `#/aim` | Aim: 20 targets, mean ms per target, misses counted |
-| `#/timing` | Timing: five sweeps, press on the line, mean error in ms, overruns are retried |
-| `#/sequence` | Sequence: 3x3 pattern that grows by one, score is the longest sequence repeated |
-| `#/digits` | Digits: number span starting at 3 digits, score is the longest number recalled |
-| `#/grid` | Grid: tile pattern recall, three lives, score is the highest level cleared |
-| `#/flanker` | Flanker: 20 arrow rows, answer the centre arrow, mean ms of correct answers, runs under 80% accuracy are not recorded |
-| `#/track` | Track: follow the marked dots among identical ones, score is the highest level cleared |
-| `#/nback` | N-Back: press on a match N letters back, score is the highest N cleared |
-| `#/order` | Order: numbers on a 5x5 board tapped in ascending order, hidden after the first tap, score is the longest set cleared |
+| `#/` | Today and every test |
+| `#/speed`, `#/focus`, `#/short`, `#/long` | One group |
+| `#/reaction`, `#/choice`, `#/aim`, `#/timing`, `#/glance` | Speed |
+| `#/inhibit`, `#/stroop`, `#/flanker`, `#/track` | Focus |
+| `#/sequence`, `#/digits`, `#/reverse`, `#/grid`, `#/order`, `#/nback`, `#/dual` | Short-term |
+| `#/recall` | Long-term |
+
+## New tests
+
+- Glance: a centre arrow and an outer disc appear together for 500 ms down to 17 ms, then a mask. Answer the arrow, then the position. Both must be right. 26 trials; the score is the mean exposure of the last ten.
+- Reverse: digit span typed backwards. Starts at 3; missing the first number scores 0.
+- Dual: N-back on place and letter together. Up to four errors clear a block.
+- Recall: word pairs that return after 1, 3, 7, 14, 30, 60 and 120 days. A run holds up to 15 reviews and 5 new pairs. A miss goes back to one day and repeats in the same run. You can add your own pairs. The score is the number of pairs recalled at least a day after learning.
+
+## Noise
+
+| Level | Effect |
+| --- | --- |
+| Low | Sparse distractions |
+| Mid | The original Noise on Digits, Sequence, Grid and Track; regular distractions elsewhere |
+| High | Dense distractions and drifting shapes |
+
+- Distractions resemble the task: false targets in Aim, colour words in Stroop, letters in N-Back.
+- Sound adds tones and hiss. Mid and High also speak stray words, if the browser has a local English voice.
+- Each level, with and without sound, keeps its own records.
+- Recall has no noise.
+- Noise shows fast-changing content. Reduced-motion settings do not remove it. Leave it off if flashing is a problem.
+
+## What to expect
+
+Practice reliably improves the tests themselves. Transfer to everyday memory and reactions is much less certain. Spaced recall has strong evidence for the material you study, so your own pairs in Recall are the most direct long-term benefit. Glance is modelled on useful-field-of-view training, but is not a clinical version. This is not a medical tool.
 
 ## Controls
 
-- Space or Enter starts a test and responds in Reaction, Go / No-Go and Timing; pointer and touch work everywhere.
-- Choice: Left and Right arrow keys, or tap that half of the stage.
-- Stroop: R, G, B, Y keys, or the four buttons under the word.
-- In Choice and Stroop a wrong answer or no answer within 2.5 s counts as an error; presses before the cue are ignored.
-- Flanker: Left and Right arrow keys, or tap that half of the stage. Same 2.5 s limit as Choice.
-- N-Back: Space, Enter or tap on a match; do nothing otherwise.
-- Track: tap or click the dots.
-- Noise: the switch under Start and under the result, on tests that support it. The side panel then shows the noise records.
-- Esc or Stop aborts a run; Esc outside a run returns to the index.
-- Each test page shows best, mean, run count and a trend line of the last 24 runs.
+- Space, Enter or tap: start, Reaction, Timing, Go / No-Go, N-Back
+- Left and Right: Choice, Flanker, the arrow in Glance, place and letter in Dual
+- 1 to 8 or tap: position in Glance
+- R, G, B, Y: Stroop
+- Esc: stop a run, or return to the index
 
 ## Storage
 
-- `localStorage` key `reaction-time.v1`: `{ [testId]: [{ s: score, t: timestamp }] }`, last 200 runs per test. Unchanged from version 1, so existing records carry over on the same origin.
-- Noise runs use the ids `digits-noise`, `sequence-noise`, `grid-noise` and `track-noise` in the same object. Export, import and erase cover them.
-- `reaction-time.noise` is `1` while Noise is on, absent otherwise.
-- Records stay in the browser they were made in. "Erase records" on the index removes them after a second confirming click.
-- Export (index footer, shown once there are records) downloads `reaction-time-YYYY-MM-DD.json`: `{ app, version, exported, records }`, where `records` has the same shape as the stored object.
-- Import (index footer) reads such a file, or a raw copy of the stored object, and merges it: existing runs are kept, runs with the same score and timestamp are skipped, each test keeps its latest 200. Files over 2 MB or without any known test are rejected. When a test goes past 200, its oldest runs drop off, which can include runs already in this browser; malformed entries in a merged test are dropped too.
+All data stays in `localStorage`. The old key names are kept so records carry over on the same origin. On a new address, export from the old one and import here.
+
+| Key | Content |
+| --- | --- |
+| `reaction-time.v1` | `{ [id]: [{ s, t }] }`, last 200 runs per id |
+| `reaction-time.noise` | `low`, `1` (mid) or `high`; absent when off |
+| `reaction-time.skin`, `reaction-time.theme` | Appearance |
+| `afterimage.sound` | `1` when noise sound is on |
+| `afterimage.deck` | Recall pairs: `{ id, cue, ans, own, box, due, born, last }` |
+
+Noise ids add `-noise-low`, `-noise` or `-noise-high`, then `-sound` when sound is on. Export and import include the Recall deck, and older exports still import. Erase removes scores and the deck.
 
 ## Files
 
-- `index.html` shell, theme and skin controls
-- `css/style.css` font faces, Calm visuals and shared layout
-- `css/bold.css` Bold skin and header tools
-- `js/app.js` router, tests, records
-- `sw.js` offline cache; add any new file to its `ASSETS` list
-- `fonts/` Geist, Geist Mono, JetBrains Mono (variable weight) and Instrument Serif regular and italic, WOFF2, Latin subset
+- `js/registry.js` groups and tests
+- `js/tests/` test logic, one file per group
+- `js/noise.js` distractions and sound
+- `js/session.js` the daily session
+- `js/store.js` records and deck
+- `js/views/` index and test pages
+- `js/main.js` router, `js/theme.js` appearance, `js/core.js` helpers
+- `css/style.css` layout and Calm, `css/bold.css` Bold
+- `sw.js` offline cache
 
-## Fonts
+To add a test, write its function in `js/tests/` and add one entry to `TESTS`. Add new files to `ASSETS` in `sw.js`.
 
-The font files are Latin subsets. Arrows and the life dots in Grid are not in them and are drawn by the system font. All four families are published under the SIL Open Font License.
+The app uses ES modules, so open it through a web server, not as a local file.
+
+## Next steps
+
+- Publish it and move old records across
+- Test sound and speech on the phones you use
