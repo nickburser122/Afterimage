@@ -1,480 +1,1140 @@
-const DN=['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],DA=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
-const KEY='mashwar.v1',PN=['Clinical','Admin'],TN={main:'Main',con:'Contracted'},TA={main:'رئيسي',con:'متعاقد'};
-const VERB={pin:'must go to',ban:'never goes to',not:'never with',with:'always with',near:'is near',far:'is far from'};
-const SOFT={pin:'should go to',ban:'rather skips',not:'rather not with',with:'rather with'};
-const OPP={pin:'ban',ban:'pin',near:'far',far:'near',not:'with',with:'not'};
-const GEN={def:'Default mix',std:'3+1 · 2+1',mix:'Mixed',any:'Any mix',m:'Men only',f:'Women only'};
-const DIST=[['near','Near'],['mid','Mid'],['far','Far']],FAV=[['any','Any']].concat(DIST),SP=[[1,'Strict'],[0,'Prefer']],SL=[[1,'Strict'],[0,'Loose']];
-const HA={Week:'الأسبوع',Places:'الأماكن',People:'الأشخاص',Rules:'القواعد',Settings:'الإعدادات'};
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sv=d=>`<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
-const I={x:sv('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'),chev:sv('<path d="M4 6.5l4 4 4-4"/>'),ok:sv('<path d="M3.5 8.5l3 3 6-7"/>'),m:sv('<circle cx="6.5" cy="9.5" r="3.5"/><path d="M9 7l4-4M9.6 3H13v3.4"/>'),f:sv('<circle cx="8" cy="6" r="3.5"/><path d="M8 9.5V14M5.8 12h4.4"/>'),swap:sv('<path d="M3 5.5h9.5L10 3M13 10.5H3.5L6 13"/>'),pin:sv('<path d="M8 14V9.5M5 9.5h6L10 6V3H6v3z"/>'),plus:sv('<path d="M8 3.5v9M3.5 8h9"/>'),minus:sv('<path d="M3.5 8h9"/>'),down:sv('<path d="M8 2.5v8M4.8 7.5L8 10.7l3.2-3.2M3 13.5h10"/>'),up:sv('<path d="M8 10.7v-8M4.8 5.7L8 2.5l3.2 3.2M3 13.5h10"/>')};
+(() => {
+  'use strict';
 
-function fresh(){
-  let n=1;const id=()=>'x'+n++;
-  const people=[['شوقي',0,'m'],['ميسرة',0,'m'],['اسماء',0,'f'],['مريم',0,'f'],['حمودين',0,'m'],['لبني',1,'f'],['اباظة',1,'m'],['شلتوت',1,'m'],['اماني',1,'f'],['غادة',1,'f']].map(([name,pool,g])=>({id:id(),name,pool,g,fav:'any',favS:null,target:null,max:null,on:true,off:[]}));
-  const mk=(type,i)=>({id:id(),name:TA[type]+' '+i,type,dist:'mid',day:-1,gender:'def',c:null,a:null});
-  const places=[mk('main',1),mk('main',2),mk('con',1),mk('con',2),mk('con',3)];
-  return{v:1,nid:n,theme:'system',seed:7,live:true,days:DN.map((_,d)=>({on:d>0&&d<6,cap:null})),places,people,rules:[],set:{favor:'bal',cons:2,prox:2,proxDays:[5],favD:1,gender:'std',genS:1,cap:2,capS:1,strictT:0,stab:2,effort:2,fill:1,maxV:2,maxS:1,team:{main:[2,2],con:[2,1]}},res:null};
-}
-function load(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1&&s.people&&s.places){const f=fresh();s.set={...f.set,...s.set,team:{...f.set.team,...((s.set||{}).team||{})}};return s}}catch(e){}
-  return fresh();
-}
-function norm(x){
-  const s=x&&x.app==='mashwar'&&x.data?x.data:x;
-  if(!s||s.v!==1||!Array.isArray(s.people)||!Array.isArray(s.places))return null;
-  const f=fresh(),g=f.set,ids=new Set(),dl=['near','mid','far'];
-  const str=v=>typeof v==='string'?v.slice(0,80).trim():'',int=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d,nn=v=>int(v,0,99,null),pk=(v,o,d)=>o.includes(v)?v:d,fin=v=>typeof v==='number'&&isFinite(v)?v:0;
-  const ok=v=>!!v&&typeof v.id==='string'&&/^[\w-]{1,24}$/.test(v.id)&&!ids.has(v.id)&&!!ids.add(v.id);
-  const dset=v=>[...new Set((Array.isArray(v)?v:[]).filter(d=>int(d,0,6,-1)>=0))];
-  const places=s.places.filter(ok).slice(0,60).map(p=>({id:p.id,name:str(p.name)||'?',type:p.type==='con'?'con':'main',dist:pk(p.dist,dl,'mid'),day:int(p.day,-1,6,-1),gender:pk(p.gender,Object.keys(GEN),'def'),c:nn(p.c),a:nn(p.a)})).sort((a,b)=>(a.type==='con')-(b.type==='con'));
-  const people=s.people.filter(ok).slice(0,120).map(p=>({id:p.id,name:str(p.name),pool:p.pool===1?1:0,g:p.g==='f'?'f':'m',fav:pk(p.fav,['any'].concat(dl),'any'),favS:p.favS===0||p.favS===1?p.favS:null,target:nn(p.target),max:nn(p.max),on:p.on!==false,off:dset(p.off)}));
-  const pid=new Set(people.map(p=>p.id)),lid=new Set(places.map(p=>p.id)),d=Array.isArray(s.days)?s.days:[],z=s.set&&typeof s.set==='object'?s.set:{},t=z.team&&typeof z.team==='object'?z.team:{};
-  const tm=k=>[0,1].map(i=>int(Array.isArray(t[k])?t[k][i]:null,0,99,g.team[k][i]));
-  const rules=(Array.isArray(s.rules)?s.rules:[]).filter(r=>r&&Object.hasOwn(VERB,r.t)&&pid.has(r.a)&&r.a!==r.b&&(r.t==='not'||r.t==='with'?pid:lid).has(r.b)).map(r=>SOFT[r.t]?{a:r.a,t:r.t,b:r.b,s:r.s===0?0:1}:{a:r.a,t:r.t,b:r.b});
-  const r=s.res,res=r&&Array.isArray(r.places)&&Array.isArray(r.issues)&&r.places.every(x=>x&&lid.has(x.id)&&int(x.day,0,6,-1)>=0&&Array.isArray(x.team)&&Array.isArray(x.pools)&&x.team.length===x.pools.length&&x.team.every(m=>m==null||pid.has(m)))?{places:r.places.map(x=>({id:x.id,day:x.day,team:x.team.map(m=>m==null?null:m),pools:x.pools.map(v=>v===1?1:0)})),issues:r.issues.filter(i=>i&&typeof i.m==='string').map(i=>({h:i.h?1:0,x:i.x?1:0,m:i.m.slice(0,300)})),hard:0,cost:fin(r.cost),changes:0,counts:Object.fromEntries(people.map(p=>[p.id,fin((r.counts||{})[p.id])])),targets:Object.fromEntries(people.map(p=>[p.id,fin((r.targets||{})[p.id])])),ms:fin(r.ms)}:null;
-  if(res)res.hard=res.issues.filter(i=>i.h&&!i.x).length;
-  return{v:1,nid:Math.max(int(s.nid,1,1e9,1),...[...ids].map(v=>/^x\d{1,8}$/.test(v)?+v.slice(1)+1:1)),theme:'system',seed:int(s.seed,1,1e9,7),live:s.live!==false,days:f.days.map((y,i)=>d[i]&&typeof d[i]==='object'?{on:!!d[i].on,cap:nn(d[i].cap)}:y),places,people,rules,set:{favor:pk(z.favor,['bal','main','con'],g.favor),cons:int(z.cons,0,2,g.cons),prox:int(z.prox,0,2,g.prox),proxDays:Array.isArray(z.proxDays)?dset(z.proxDays):g.proxDays,favD:int(z.favD,0,2,g.favD),gender:pk(z.gender,Object.keys(GEN).filter(k=>k!=='def'),g.gender),genS:z.genS===0?0:1,cap:int(z.cap,1,99,g.cap),capS:z.capS===0?0:1,strictT:z.strictT===1?1:0,stab:int(z.stab,0,2,g.stab),effort:int(z.effort,1,3,g.effort),fill:int(z.fill,0,2,g.fill),maxV:int(z.maxV,1,99,g.maxV),maxS:z.maxS===0?0:1,team:{main:tm('main'),con:tm('con')}},res};
-}
-let S=load(),rb={a:[],t:'pin',b:[],s:1},pk=null,pq='',dUp=false,VB={open:false,name:'',type:'main',day:1,who:[],fill:1,q:''},open=false,openSoft=false,busy=false,queued=false,stale=false,soft=false,held=false,pend=false,timer=0,worker=null,noW=false,flash=null,focusId='',anchor=null,DD={},saved=true,back='',note='',job=0,deep=false,eased=0;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));saved=true}catch(e){saved=false}};
-const nid=()=>'x'+S.nid++;
-const person=id=>S.people.find(p=>p.id===id),place=id=>S.places.find(p=>p.id===id);
-const nameOf=id=>(person(id)||place(id)||{name:'?'}).name;
-const fold=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670]/g,'').replace(/\u0649/g,'\u064a').replace(/\u0629/g,'\u0647').replace(/\u0671/g,'\u0627').trim();
-const hits=(l,q)=>{
-  const f=fold(q);if(!f)return l.slice();
-  const w=f.split(/\s+/);
-  return l.map(x=>[x,fold(x.name)]).filter(([,n])=>w.every(k=>n.includes(k))).map(([x,n])=>[x,n.startsWith(f)?0:(' '+n).includes(' '+f)?1:2]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
-};
-const named=()=>S.people.filter(p=>p.name.trim()),duo=()=>rb.t==='not'||rb.t==='with';
-const src=id=>id==='ra'||duo()?named():S.places;
-const GP=[['p0','Clinical',p=>p.pool===0],['p1','Admin',p=>p.pool===1],['m','Men',p=>p.g==='m'],['f','Women',p=>p.g==='f']],GL=[['main','Main',p=>p.type==='main'],['con','Contracted',p=>p.type==='con']];
-const groups=id=>id==='ra'||duo()?GP:GL;
-const pairs=()=>{
-  const seen=new Set(),out=[],sym=duo();
-  for(const a of rb.a)for(const b of rb.b){
-    if(a===b)continue;
-    const k=(sym?[a,b].sort():[a,b]).join(':');
-    if(!seen.has(k)){seen.add(k);out.push([a,b])}
-  }
-  return out;
-};
-const head=(n,t,h)=>`<h2><em>${n}</em>${t}<i lang="ar">${HA[t]}</i><small>${h}</small></h2>`;
-const seg=(act,opts,cur,at='',cls='')=>`<span class="seg ${cls}" role="group">${opts.map(([v,l])=>`<button type="button" data-act="${act}" ${at} data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</span>`;
-const sset=(k,opts,cur)=>seg('set',opts,cur,`data-k="${k}"`);
-const num=(id,f,val,ph,at='',max=9)=>`<input id="${id}" class="num" type="number" inputmode="numeric" min="0" max="${max}" placeholder="${ph}" value="${val??''}" data-f="${f}" ${at}>`;
-const sw=(act,on,at,lab)=>`<button type="button" class="sw" role="switch" data-act="${act}" ${at} aria-checked="${!!on}" aria-label="${lab}" title="${lab}"><i></i></button>`;
-const dd=(id,f,opts,cur,at,lab)=>{DD[id]=opts;const o=opts.find(x=>String(x[0])===String(cur))||opts[0]||['','—'];return`<button type="button" class="dd" id="${id}" data-act="dd" data-f="${f}" data-v="${esc(o[0])}" ${at} aria-haspopup="listbox" aria-expanded="false" aria-label="${lab}"><bdi>${esc(o[1])}</bdi>${I.chev}</button>`};
+  const KEY = 'reaction-time.v1';
+  const NOISE = 'reaction-time.noise';
+  let noisy = false;
+  try { noisy = localStorage.getItem(NOISE) === '1'; } catch (e) {}
+  const view = document.getElementById('view');
+  const navEl = document.getElementById('nav');
+  let current = null;
 
-function rWeek(){
-  $('#week').innerHTML=head(1,'Week','tap a day to switch it on · set its max places')+`<div class="days">${S.days.map((d,i)=>`<div class="day${d.on?' on':''}${S.set.prox&&S.set.proxDays.includes(i)?' prox':''}"><button type="button" data-act="day" data-d="${i}" aria-pressed="${d.on}"><b>${DN[i]}</b><span>${DA[i]}</span></button>${d.on?`<label><span>max</span>${num('cap'+i,'cap',d.cap,S.set.cap,`data-d="${i}"`)}</label>`:''}</div>`).join('')}</div>`;
-}
-function rPlaces(){
-  const n=t=>S.places.filter(p=>p.type===t).length;
-  const st=t=>`<div class="step ${t}"><i class="mark"></i><span>${TN[t]}</span><button type="button" data-act="pdec" data-t="${t}" aria-label="Fewer ${TN[t]}">${I.minus}</button><b>${n(t)}</b><button type="button" data-act="pinc" data-t="${t}" aria-label="More ${TN[t]}">${I.plus}</button></div>`;
-  const row=p=>{
-    const def=S.set.team[p.type],at=`data-id="${p.id}"`,days=[[-1,'Auto day']].concat(DN.map((x,d)=>[d,x]).filter(([d])=>S.days[d].on||p.day===d));
-    return`<li class="item ${p.type}"><div class="r1"><i class="mark" title="${TN[p.type]}"></i><input id="pn_${p.id}" class="grow name" dir="auto" value="${esc(p.name)}" data-f="pname" ${at} aria-label="Place name">${seg('dist',DIST,p.dist||'mid',at,'dist sm')}<button type="button" class="x" data-act="pdel" ${at} aria-label="Remove place">${I.x}</button></div><div class="r2">${dd('pd_'+p.id,'pday',days,p.day,at,'Day')}${dd('pg_'+p.id,'pgen',Object.entries(GEN),p.gender,at,'Gender mix')}<span class="seats"><label class="mini c" title="Clinical seats">C${num('pc_'+p.id,'pc',p.c,def[0],at)}</label><label class="mini a" title="Admin seats">A${num('pa_'+p.id,'pa',p.a,def[1],at)}</label></span></div></li>`};
-  $('#places').innerHTML=head(2,'Places','near · mid · far · day · mix · seats')+`<div class="steps">${st('main')}${st('con')}</div><ul>${S.places.map(row).join('')}</ul>`;
-}
-function rPeople(){
-  const act=S.days.map((d,i)=>d.on?i:-1).filter(i=>i>=0);
-  const row=p=>{const at=`data-id="${p.id}"`,fs=p.favS==null?S.set.favD===2:p.favS===1;return`<li class="item${p.on?'':' out'}" ${at}><div class="r1"><button type="button" class="gen ${p.g}" data-act="gen" ${at} title="Switch gender" aria-label="${p.g==='m'?'Man':'Woman'}">${I[p.g]}</button><input id="nm_${p.id}" class="grow name" dir="auto" placeholder="name" value="${esc(p.name)}" data-f="name" ${at} aria-label="Name"><button type="button" class="ic" data-act="pool" ${at} title="Move to ${PN[1-p.pool]}" aria-label="Move to ${PN[1-p.pool]}">${I.swap}</button>${sw('pon',p.on,at,'In this week')}<button type="button" class="x" data-act="del" ${at} aria-label="Remove person">${I.x}</button></div><div class="r2"><span class="fv"><span class="lab">off</span><span class="offs">${act.map(d=>`<button type="button" data-act="off" ${at} data-d="${d}" aria-pressed="${p.off.includes(d)}" title="${DN[d]} ${p.off.includes(d)?'off':'available'}">${DN[d].slice(0,2)}</button>`).join('')}</span></span><span class="fv"><span class="lab">favors</span>${seg('fav',FAV,p.fav||'any',at,'dist sm')}${p.fav&&p.fav!=='any'&&S.set.favD?`<button type="button" class="tgl" data-act="favs" ${at} aria-pressed="${fs}" title="Switch strict / loose">${fs?'strict':'loose'}</button>`:''}</span><span class="fv"><label class="mini" title="Target visits for this plan">visits${num('tg_'+p.id,'target',p.target,'auto',at,14)}</label><label class="mini" title="Most visits this person can get · blank uses the shared max">max${num('mx_'+p.id,'pmax',p.max,p.target!=null?Math.max(p.target,S.set.maxV):S.set.maxV,at,14)}</label></span></div></li>`};
-  $('#people').innerHTML=head(3,'People','days off · favor · visits and max')+`<div class="steps"><div class="step"><span>Max visits each</span><button type="button" data-act="mv" data-v="-1" aria-label="Lower max visits">${I.minus}</button><b>${S.set.maxV}</b><button type="button" data-act="mv" data-v="1" aria-label="Raise max visits">${I.plus}</button></div><input id="pq" class="find" dir="auto" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Find a person" title="Press / to jump here" value="${esc(pq)}" aria-label="Find a person"></div><p class="hint" id="pnone" hidden>Nobody matches that name.</p>`+[0,1].map(k=>{const l=S.people.filter(p=>p.pool===k);return`<div class="grp p${k}"><h3><i></i>${PN[k]}<span>${l.length}</span><button type="button" class="ic" data-act="padd" data-q="${k}">${I.plus}add</button></h3><ul>${l.map(row).join('')}</ul></div>`}).join('');
-  fPeople();
-}
-function fPeople(){
-  const ids=new Set(hits(S.people,pq).map(p=>p.id)),q=!!fold(pq);
-  document.querySelectorAll('#people .grp').forEach(g=>{
-    let n=0;
-    g.querySelectorAll('li.item').forEach(l=>{l.hidden=!ids.has(l.dataset.id);if(!l.hidden)n++});
-    g.hidden=q&&!n;
-  });
-  $('#pnone').hidden=!q||ids.size>0;
-}
-function rRules(){
-  const lv=rb.t!=='near'&&rb.t!=='far';
-  for(const k of ['a','b']){const ok=new Set(src('r'+k).map(x=>x.id));rb[k]=rb[k].filter(id=>ok.has(id))}
-  const n=pairs().length,mp=(id,lab)=>{const l=rb[id[1]],t=l.map(nameOf).join(', ');return`<button type="button" class="dd${l.length?'':' nil'}" id="${id}" data-act="mp" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(lab+(t?': '+t:''))}" title="${esc(t)}"><bdi>${esc(l.length?nameOf(l[0]):lab)}</bdi>${l.length>1?`<b>+${l.length-1}</b>`:''}${I.chev}</button>`};
-  const gr=new Map();
-  S.rules.forEach((r,i)=>{const k=[r.t,r.s===0?0:1,r.b].join(':');if(gr.has(k))gr.get(k).push(i);else gr.set(k,[i])});
-  const chip=ix=>{
-    const r=S.rules[ix[0]],l=r.s===0&&SOFT[r.t],many=ix.length>1;
-    const who=many?ix.map(i=>{const m=esc(nameOf(S.rules[i].a));return`<button type="button" class="rn" data-act="rdel" data-i="${i}" title="Remove only ${m}" aria-label="Remove only ${m}"><bdi>${m}</bdi>${I.x}</button>`}).join(''):`<bdi>${esc(nameOf(r.a))}</bdi>`;
-    return`<li class="rule ${r.t}${l?' loose':''}${many?' many':''}">${who}<span>${l||VERB[r.t]}</span><bdi>${esc(nameOf(r.b))}</bdi>${SOFT[r.t]?`<button type="button" class="tgl" data-act="rs" data-i="${ix.join()}" aria-pressed="${!l}" title="Switch strict / loose">${l?'loose':'strict'}</button>`:''}<button type="button" class="x" data-act="rdel" data-i="${ix.join()}" aria-label="${many?'Remove all '+ix.length+' rules':'Remove rule'}" title="${many?'Remove all '+ix.length:'Remove'}">${I.x}</button></li>`;
+  const pad = n => String(n).padStart(2, '0');
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : w.endsWith('s') ? 'es' : 's'}`;
+  const isPress = e => (e.code === 'Space' || e.code === 'Enter') && !e.repeat;
+  const shuffle = a => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
   };
-  $('#rules').innerHTML=head(4,'Rules','each one strict or loose · tap its tag to switch')+`<div class="rb">${mp('ra','People')}${dd('rt','rt',Object.entries(VERB),rb.t,'','Rule')}${mp('rb',duo()?'Whom':'Places')}${lv?seg('rbs',SL,rb.s):''}<button type="button" class="btn ghost" data-act="radd"${n?'':' disabled'}>Add${n>1?' '+n:''}</button></div>${lv?'':'<p class="hint">Overrides that place’s Near · Mid · Far for this person only.</p>'}${S.rules.length?`<ul class="rules">${[...gr.values()].map(chip).join('')}</ul>`:'<p class="hint">No rules yet. Pick any number of people at once, or tap any name in the plan to pin or block it.</p>'}`;
-}
-function rSet(){
-  const s=S.set,row=(l,h,c)=>`<div class="srow"><div><b>${l}</b><small>${h}</small></div><div class="sctl">${c}</div></div>`;
-  const tm=(t,i,cls)=>`<label class="mini ${cls}">${cls.toUpperCase()}${num('tm_'+t+i,'team',s.team[t][i],0,`data-t="${t}" data-i="${i}"`)}</label>`;
-  $('#settings').innerHTML=`<details id="setd"${open?' open':''}><summary>${head(5,'Settings','how strict each rule is · tilt the solver')}</summary>
-${row('Make the most of the days','Spread visits so every active day gets one · 5 visits over 5 days, or over 4 if only 4 are on',sset('fill',[[2,'Strict'],[1,'Prefer'],[0,'Off']],s.fill))}
-${row('Max visits per person','Shared by everyone · a person’s own max, or a higher visits target, replaces it',num('setmax','setmax',s.maxV,2,'',14)+sset('maxS',SP,s.maxS))}
-${row('Back-to-back days','Same person on two days in a row',sset('cons',[[2,'Never'],[1,'Avoid'],[0,'Allow']],s.cons))}
-${row('Near-only days','Far places are out on these days · once any place is near, only near ones count',sset('prox',[[2,'Strict'],[1,'Prefer'],[0,'Off']],s.prox)+`<span class="pick">${DN.map((x,d)=>`<button type="button" data-act="proxd" data-d="${d}" aria-pressed="${s.proxDays.includes(d)}">${x.slice(0,2)}</button>`).join('')}</span>`)}
-${row('Distance favors','Default for everyone · tap a person’s strict / loose tag to set their own',sset('favD',[[2,'Strict'],[1,'Prefer'],[0,'Off']],s.favD))}
-${row('Gender mix','Default for every place · any place can override it',dd('setg','setg',Object.entries(GEN).filter(([k])=>k!=='def'),s.gender,'','Default gender mix')+sset('genS',SP,s.genS))}
-${row('Max places per day','Used by days without their own max',num('setcap','setcap',s.cap,2)+sset('capS',SP,s.capS))}
-${row('Visit targets','How firmly personal targets are held',sset('strictT',SP,s.strictT))}
-${row('Favor class','Its seats are filled first when people run short',sset('favor',[['bal','Balanced'],['main','Main'],['con','Contracted']],s.favor))}
-${row('Keep changes minimal','How hard a re-solve sticks to the current plan',sset('stab',[[0,'Off'],[1,'Light'],[2,'Strong']],s.stab))}
-${row('Team size','Clinical + Admin seats per class',`<span class="mini">Main</span>${tm('main',0,'c')}${tm('main',1,'a')}<span class="mini">Contracted</span>${tm('con',0,'c')}${tm('con',1,'a')}`)}
-${row('Effort','Auto digs deeper by itself when conflicts remain · Deep always does',sset('effort',[[1,'Quick'],[2,'Auto'],[3,'Deep']],s.effort))}
-${row('Live solve','Re-solve automatically as you edit',sw('live',S.live,'','Live solve'))}
-<div class="srow"><button type="button" class="btn ghost sm" data-act="reset">Reset everything</button></div></details>
-<div class="data"><span class="sv${saved?'':' bad'}"><i></i>${esc(note||(saved?'Saved in this browser':'Not saved — this browser blocks storage, export to keep a copy'))}</span><span class="dbtn">${back?'<button type="button" class="btn ghost sm" data-act="undo">Undo</button>':''}<button type="button" class="btn ghost sm" data-act="exp">${I.down}Export</button><button type="button" class="btn ghost sm" data-act="imp">${I.up}Import</button></span></div>`;
-}
-function planText(np){
-  const r=S.res;if(!r)return'';
-  return r.places.filter(x=>place(x.id)).sort((a,b)=>a.day-b.day).map(x=>`${DA[x.day]}: ${np?'':place(x.id).name+' — '}${x.team.map(m=>m&&person(m)?person(m).name.trim():'؟').join(' - ')}`).join('\n');
-}
-function rVisit(){
-  const el=$('#visit'),V=VB;el.hidden=!V.open;if(!V.open){el.innerHTML='';return}
-  V.who=V.who.filter(id=>{const p=person(id);return p&&p.on&&!p.off.includes(V.day)});
-  const n=[0,1].map(k=>V.who.filter(id=>person(id).pool===k).length),left=[0,1].map(k=>Math.max(0,S.set.team[V.type][k]-n[k]));
-  const grp=k=>{const l=S.people.filter(p=>p.pool===k&&p.on&&p.name.trim());return l.length?`<div class="vgrp p${k}"><h4>${PN[k]}</h4><div class="chips">${l.map(p=>{const o=p.off.includes(V.day);return`<button type="button" class="chip p${k}" data-act="vwho" data-id="${p.id}" aria-pressed="${V.who.includes(p.id)}"${o?` disabled title="Off on ${DN[V.day]}"`:''}>${I[p.g]}<bdi>${esc(p.name)}</bdi></button>`}).join('')}</div></div>`:''};
-  const fills=[0,1].filter(k=>left[k]).map(k=>left[k]+' '+PN[k]).join(' + ');
-  const sum=V.fill?(fills?(V.who.length?V.who.length+' chosen, the':'The')+' solver adds '+fills+'.':'The team is complete.'):V.who.length?'Exactly '+V.who.length+(V.who.length>1?' people':' person')+', nobody added.':'Choose at least one person.';
-  el.innerHTML=`<div class="vhead"><h2>Add a visit<i lang="ar">زيارة</i></h2><button type="button" class="x" data-act="vclose" aria-label="Close">${I.x}</button></div>
-<div class="vrow"><input id="vname" class="grow" dir="auto" maxlength="80" placeholder="Place name" value="${esc(V.name)}" aria-label="Place name">${seg('vtype',Object.entries(TN),V.type)}</div>
-<div class="vdays" role="group" aria-label="Day">${DN.map((x,d)=>`<button type="button" data-act="vday" data-d="${d}" class="${S.days[d].on?'':'idle'}" aria-pressed="${d===V.day}"${S.days[d].on?'':' title="Off this week · adding a visit switches it on"'}>${x}</button>`).join('')}</div>
-<input id="vq" class="find" dir="auto" autocomplete="off" spellcheck="false" placeholder="Find a person, Enter to choose" value="${esc(VB.q)}" aria-label="Find a person">
-${grp(0)}${grp(1)}
-<div class="vrow">${seg('vfill',[[1,'Fill the rest'],[0,'Only these people']],V.fill)}</div>
-<div class="vfoot"><p>${sum}${S.days[V.day].on?'':' '+DN[V.day]+' will be switched on.'}</p><button type="button" class="btn pri" data-act="vadd"${V.fill||V.who.length?'':' disabled'}>Add to ${DN[V.day]}</button></div>`;
-  fVisit();
-}
-const vHits=()=>hits(named().filter(p=>p.on&&!p.off.includes(VB.day)),VB.q);
-function fVisit(){
-  const q=!!fold(VB.q),ids=new Set(hits(S.people,VB.q).map(p=>p.id)),top=q&&vHits()[0];
-  document.querySelectorAll('#visit .vgrp').forEach(g=>{
-    let n=0;
-    g.querySelectorAll('.chip').forEach(c=>{c.hidden=!ids.has(c.dataset.id);c.classList.toggle('hit',!!top&&top.id===c.dataset.id);if(!c.hidden)n++});
-    g.hidden=!n;
-  });
-}
-const vre=b=>{rVisit();const n=$('#visit').querySelector(Object.entries(b.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''));if(n)n.focus({preventScroll:true});return false};
-function route(pl,act){
-  const n=act.length,pt=act.map((d,i)=>[(i+.5)*100/n,i%2?26:58]);
-  return`<div class="route"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${pt.map(([x,y],i)=>{if(!i)return`M${x} ${y}`;const [a,b]=pt[i-1],m=(a+x)/2;return`C${m} ${b} ${m} ${y} ${x} ${y}`}).join('')}"/></svg>${act.map((d,i)=>{const k=pl.filter(x=>x.day===d).length;return`<div class="stop${k?' on':''}" style="left:${pt[i][0]}%;top:${pt[i][1]}%" title="${k} visit${k===1?'':'s'} on ${DN[d]}"><b>${k}</b><span>${DN[d]}</span></div>`}).join('')}</div>`;
-}
-function rResult(){
-  const el=$('#result'),r=S.res,fl=flash;flash=null;
-  if(anchor&&el.contains(anchor))shut();
-  $('#go').classList.toggle('busy',busy);
-  const pl=r?r.places.filter(x=>place(x.id)):[],bar=s=>`<div class="rhead"><h2>Plan<i lang="ar">الخطة</i></h2><div class="ract">${s?'<button type="button" class="btn line" data-act="shuffle" title="Try a different valid plan">Reshuffle</button>':''}<button type="button" class="btn amb" id="addv" data-act="vopen">${I.plus}Add visit</button></div></div>`;
-  if(!pl.length){el.innerHTML=`<div class="hero">${bar(false)}</div><p class="hint">${r&&r.issues.length?esc(r.issues[0].m):busy?'Solving…':'Press Solve to build this week.'}</p>`;return}
-  const act=S.days.map((d,i)=>d.on?i:-1).filter(i=>i>=0),days=[...new Set(act.concat(pl.map(x=>x.day)))].sort((a,b)=>a-b);
-  const pinned=(m,p)=>S.rules.some(k=>k.t==='pin'&&k.s!==0&&k.a===m&&k.b===p);
-  const chip=(x,m,k)=>{const p=m&&person(m);if(!p)return`<span class="chip empty">${PN[x.pools[k]]} seat</span>`;return`<button type="button" class="chip p${p.pool}${pinned(m,x.id)?' pin':''}${fl&&!fl.has(x.id+':'+m)?' new':''}" data-act="chip" data-p="${x.id}" data-m="${m}" aria-haspopup="menu" aria-expanded="false">${I[p.g]}<bdi>${esc(p.name)}</bdi></button>`};
-  const dayH=d=>`<section class="rday${S.set.prox&&S.set.proxDays.includes(d)?' prox':''}"><h3><b>${DN[d]}</b><span>${DA[d]}</span><button type="button" class="plus" data-act="vopen" data-d="${d}" title="Add a visit on ${DN[d]}" aria-label="Add a visit on ${DN[d]}">${I.plus}</button></h3><div class="rps">${pl.some(x=>x.day===d)?'':'<p class="idle">No visit</p>'}${pl.filter(x=>x.day===d).map(x=>{const p=place(x.id),fx=p.day===d,ds=p.dist||'mid';return`<article class="rplace ${p.type}"><header><i class="mark"></i><bdi>${esc(p.name)}</bdi><span class="tag">${TN[p.type]}</span>${ds==='mid'?'':`<span class="tag ${ds}">${ds}</span>`}<button type="button" class="ic" data-act="fixday" data-id="${p.id}" data-d="${d}" aria-pressed="${fx}" title="${fx?'Day is fixed — tap to free it':'Keep this place on this day'}">${fx?I.pin+'day fixed':'fix day'}</button></header><div class="chips">${x.team.map((m,k)=>chip(x,m,k)).join('')}</div></article>`}).join('')}</div></section>`;
-  const seats=pl.reduce((a,x)=>a+x.team.length,0),li=i=>`<li class="${i.h?'h':'s'}" dir="ltr">${esc(i.m)}</li>`,hard=r.issues.filter(i=>i.h),loose=r.issues.filter(i=>!i.h);
-  const loadH=S.people.filter(p=>p.name.trim()).map(p=>{const ds=new Set(pl.filter(x=>x.team.includes(p.id)).map(x=>x.day)),c=r.counts[p.id]||0,t=r.targets[p.id];return`<li class="p${p.pool}${p.on?'':' out'}"><bdi>${esc(p.name)}</bdi><span class="pips">${act.map(d=>`<i class="${ds.has(d)?'v':!p.on||p.off.includes(d)?'o':''}" title="${DN[d]}"></i>`).join('')}</span><b>${c}<small> / ${t??0}</small></b></li>`}).join('');
-  el.innerHTML=`<div class="hero">${bar(true)}${route(pl,days)}
-<div class="status${r.hard?' bad':''}"><b>${r.hard?r.hard+' conflict'+(r.hard>1?'s':'')+' · best effort':loose.length?'Strict rules satisfied':'All rules satisfied'}</b>${stale?'<em>inputs changed — press Solve</em>':deep?'<em>searching deeper…</em>':r.opt?'<em title="No plan can score better with these inputs">proven best</em>':''}<span>${pl.length} places · ${seats} seats · ${r.ms} ms${r.lvl?' · deep '+r.lvl:''}${r.changes?' · '+r.changes+' change'+(r.changes>1?'s':''):''}</span></div></div>
-${r.need>S.set.maxV?`<div class="fix"><span>There are more seats than ${S.set.maxV} visit${S.set.maxV>1?'s':''} each can cover.</span><button type="button" class="btn pri" data-act="lift" data-v="${r.need}">Allow ${r.need} each</button></div>`:''}
-${days.map(dayH).join('')}
-${hard.length?`<ul class="issues">${hard.map(li).join('')}</ul>`:''}
-${loose.length?`<details class="soft" id="softd"${openSoft?' open':''}><summary>${loose.length} loose preference${loose.length>1?'s':''} not met</summary><ul class="issues">${loose.map(li).join('')}</ul></details>`:''}
-<div class="sub load"><h4>Load <span>visits / target</span></h4><ul>${loadH}</ul></div>
-<div class="sub"><h4>Text plan <span class="cp"><button type="button" class="btn ghost sm" data-act="copy">Copy</button><button type="button" class="btn ghost sm" data-act="copy" data-np="1" title="Same lines without the place names">Copy without places</button></span></h4><pre id="out" dir="rtl">${esc(planText())}</pre></div>`;
-}
-function render(){
-  const a=document.activeElement,id=focusId||(a&&a.id),q=!id&&a&&a.dataset&&a.dataset.act?Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):'';focusId='';
-  rWeek();rPlaces();rPeople();rRules();rSet();rVisit();rResult();
-  document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.theme));
-  const n=id?document.getElementById(id):q?document.querySelector(q):null;
-  if(n&&n!==document.activeElement)n.focus({preventScroll:true});
-  if(anchor&&!anchor.isConnected){const b=anchor.id&&document.getElementById(anchor.id);if(b){anchor=b;b.setAttribute('aria-expanded','true')}else shut()}
-}
-function applyTheme(){const r=document.documentElement;if(S.theme==='system')delete r.dataset.theme;else r.dataset.theme=S.theme}
-function addRule(a,t,b,s){
-  if(!a||!b||a===b)return;
-  const sym=t==='not'||t==='with',r={a,t,b};
-  if(SOFT[t])r.s=s===0?0:1;
-  S.rules=S.rules.filter(k=>!((k.t===t||k.t===OPP[t])&&((k.a===a&&k.b===b)||(sym&&k.a===b&&k.b===a))));
-  S.rules.push(r);
-}
-const dropRules=id=>{S.rules=S.rules.filter(r=>r.a!==id&&r.b!==id)};
-function run(c,part){
-  return new Promise(res=>{
-    const sync=()=>setTimeout(()=>res(solvePlan(Object.assign(c,{budget:900}))),20);
-    if(noW)return sync();
-    try{
-      worker=worker||new Worker('js/solver.js');
-      worker.onmessage=e=>{if(e.data.part)part(e.data);else res(e.data)};
-      worker.onerror=e=>{if(e.preventDefault)e.preventDefault();noW=true;worker=null;sync()};
-      worker.postMessage(c);
-    }catch(e){noW=true;sync()}
-  });
-}
-function solve(anew){
-  clearTimeout(timer);
-  const cut=busy;
-  if(cut){if(!worker){queued=true;return}worker.terminate();worker=null}
-  const id=++job;
-  busy=true;deep=false;stale=false;$('#go').classList.add('busy');
-  const old=S.res&&S.res.places.length?S.res:null,ease=soft||(cut&&eased)?1:0;soft=false;eased=ease;
-  const base=!anew&&old?{day:Object.fromEntries(old.places.map(p=>[p.id,p.day])),team:Object.fromEntries(old.places.map(p=>[p.id,p.team.filter(Boolean)]))}:null;
-  const show=(r,p)=>{
-    if(id!==job)return;
-    delete r.part;
-    flash=base?new Set(old.places.flatMap(x=>x.team.map(m=>x.id+':'+m))):null;
-    S.res=r;deep=p;busy=p;save();rResult();
-    console.info('[mashwar] '+(p?'first pass · ':'')+(r.hard?r.hard+' conflicts':'all strict rules satisfied')+' · cost '+r.cost+' · '+r.ms+' ms · level '+r.lvl+(p?'':'\n'+planText()));
-    if(p)return;
-    eased=0;
-    if(queued){queued=false;solve(false)}
-  };
-  run({days:S.days,places:S.places,people:S.people.filter(p=>p.name.trim()),rules:S.rules,set:S.set,seed:S.seed,base,ease},r=>show(r,true)).then(r=>show(r,false));
-}
-function queue(){clearTimeout(timer);if(S.live)timer=setTimeout(()=>solve(false),280);else stale=true}
-function commit(){save();queue();if(held)pend=true;else setTimeout(render,0)}
-function shut(back){
-  const m=$('#menu'),a=anchor;anchor=null;pk=null;
-  if(a)a.setAttribute('aria-expanded','false');
-  if(m.hidden)return;
-  m.hidden=true;
-  if(back&&a&&a.isConnected)a.focus({preventScroll:true});
-}
-function dock(b,keep){
-  const m=$('#menu'),r=b.getBoundingClientRect(),w=document.documentElement.clientWidth,h=m.offsetHeight;
-  if(!keep)dUp=innerHeight-r.bottom<h+12&&r.top>h+12;
-  m.style.top=(dUp?r.top-h-6:r.bottom+6)+scrollY+'px';
-  m.style.left=Math.max(8,Math.min(r.left,w-m.offsetWidth-8))+scrollX+'px';
-}
-function pop(b,html,role,cls=''){
-  const m=$('#menu');
-  if(!cls)pk=null;
-  m.className=cls;m.scrollTop=0;
-  if(anchor)anchor.setAttribute('aria-expanded','false');
-  anchor=b;b.setAttribute('aria-expanded','true');
-  m.setAttribute('role',role);m.innerHTML=html;m.style.minWidth='';m.hidden=false;
-  if(!cls)m.style.minWidth=Math.max(b.getBoundingClientRect().width,148)+'px';
-  dock(b);
-  const f=m.querySelector('[aria-selected=true]')||m.querySelector('button');
-  if(f)f.focus({preventScroll:true});
-}
-function ddMenu(b){
-  const o=DD[b.id]||[];if(!o.length)return;
-  pop(b,o.map(([v,l])=>`<button type="button" role="option" data-act="pick" data-dd="${b.id}" data-v="${esc(v)}" aria-selected="${String(v)===b.dataset.v}"><bdi>${esc(l)}</bdi>${I.ok}</button>`).join(''),'listbox');
-}
-function mRows(){
-  const sel=new Set(rb[pk.id[1]]),l=hits(src(pk.id),pk.q),q=!!fold(pk.q);
-  return l.length?l.map((x,i)=>`<button type="button" role="option" data-act="mt" data-id="${x.id}" class="${q&&!i?'hit':''}" aria-selected="${sel.has(x.id)}"><span class="o"><i class="${x.type?'l '+x.type:'p'+x.pool}"></i><bdi>${esc(x.name)}</bdi></span>${I.ok}</button>`).join(''):'<p>No match</p>';
-}
-function mSync(){
-  const sel=new Set(rb[pk.id[1]]),m=$('#menu'),l=src(pk.id);
-  m.querySelectorAll('[role=option]').forEach(b=>b.setAttribute('aria-selected',sel.has(b.dataset.id)));
-  groups(pk.id).forEach(([k,,f])=>{const g=l.filter(f),b=m.querySelector(`[data-act=mg][data-v="${k}"]`);if(b)b.setAttribute('aria-pressed',g.length>0&&g.every(x=>sel.has(x.id)))});
-  rRules();
-  anchor=document.getElementById(pk.id);
-  anchor.setAttribute('aria-expanded','true');
-  dock(anchor,true);
-}
-function mFind(q){pk.q=q;$('#ml').innerHTML=mRows();$('#menu').scrollTop=0;dock(anchor,true)}
-function pickMenu(b){
-  pk={id:b.id,q:''};
-  const who=src(b.id)!==S.places;
-  pop(b,`<div class="mtop"><input id="mq" dir="auto" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="${who?'Type a name, Enter to pick':'Type a place, Enter to pick'}" aria-label="${who?'Find people':'Find places'}"><div class="mg">${groups(b.id).map(([k,l])=>`<button type="button" data-act="mg" data-v="${k}" aria-pressed="false">${l}</button>`).join('')}<button type="button" data-act="mg" data-v="">Clear</button></div></div><div id="ml" role="listbox" aria-multiselectable="true" aria-label="${who?'People':'Places'}">${mRows()}</div>`,'dialog','pk');
-  mSync();
-  if(matchMedia('(pointer:fine)').matches)$('#mq').focus({preventScroll:true});
-}
-function chipMenu(b){
-  const d=b.dataset,x=S.res.places.find(k=>k.id===d.p);if(!x)return;
-  const pin=S.rules.some(r=>r.t==='pin'&&r.s!==0&&r.a===d.m&&r.b===d.p),at=`role="menuitem" data-act="mrule" data-p="${d.p}" data-m="${d.m}"`;
-  pop(b,`<h5><bdi>${esc(nameOf(d.m))}</bdi> · <bdi>${esc(nameOf(d.p))}</bdi></h5><button type="button" ${at} data-t="${pin?'unpin':'pin'}">${pin?'Unpin from here':'Pin here'}</button><button type="button" ${at} data-t="ban">Never here</button><button type="button" ${at} data-t="off" data-d="${x.day}">Off on ${DN[x.day]}</button>`,'menu');
-}
-const A={
-  day(d){const x=S.days[+d.d];x.on=!x.on},
-  pinc(d){const t=d.t,n=S.places.filter(p=>p.type===t).length;S.places.splice(t==='main'?n:S.places.length,0,{id:nid(),name:TA[t]+' '+(n+1),type:t,dist:'mid',day:-1,gender:'def',c:null,a:null})},
-  pdec(d){for(let i=S.places.length-1;i>=0;i--)if(S.places[i].type===d.t){dropRules(S.places[i].id);S.places.splice(i,1);break}},
-  pdel(d){dropRules(d.id);S.places=S.places.filter(p=>p.id!==d.id)},
-  dist(d){place(d.id).dist=d.v;soft=true},
-  fav(d){person(d.id).fav=d.v;soft=true},
-  favs(d){const p=person(d.id),g=S.set.favD===2?1:0,n=(p.favS==null?g:p.favS)?0:1;p.favS=n===g?null:n;soft=true},
-  gen(d){const p=person(d.id);p.g=p.g==='m'?'f':'m'},
-  pool(d){const p=person(d.id);p.pool=1-p.pool},
-  pon(d){const p=person(d.id);p.on=!p.on},
-  off(d){const p=person(d.id),x=+d.d,i=p.off.indexOf(x);if(i<0)p.off.push(x);else p.off.splice(i,1)},
-  del(d){dropRules(d.id);S.people=S.people.filter(p=>p.id!==d.id)},
-  padd(d){const id=nid();S.people.push({id,name:'',pool:+d.q,g:'m',fav:'any',favS:null,target:null,max:null,on:true,off:[]});pq='';focusId='nm_'+id},
-  radd(){
-    const l=pairs();if(!l.length)return false;
-    l.forEach(([a,b])=>addRule(a,rb.t,b,rb.s));
-    rb.a=[];rb.b=[];focusId='ra';soft=true;
-  },
-  rdel(d){const x=new Set(d.i.split(',').map(Number));S.rules=S.rules.filter((_,i)=>!x.has(i))},
-  rs(d){const x=d.i.split(',').map(i=>S.rules[+i]),v=x[0].s===0?1:0;x.forEach(r=>{r.s=v});soft=true},
-  mp(d,b){if(anchor===b)shut(true);else pickMenu(b);return false},
-  mt(d){
-    const l=rb[pk.id[1]],i=l.indexOf(d.id);
-    if(i<0)l.push(d.id);else l.splice(i,1);
-    if(pk.q){const q=$('#mq');q.value='';mFind('');q.focus({preventScroll:true})}
-    mSync();return false;
-  },
-  mg(d){
-    const k=pk.id[1],g=groups(pk.id).find(x=>x[0]===d.v);
-    if(!g)rb[k]=[];
-    else{const ids=src(pk.id).filter(g[2]).map(x=>x.id),all=ids.every(id=>rb[k].includes(id));rb[k]=all?rb[k].filter(id=>!ids.includes(id)):[...new Set(rb[k].concat(ids))]}
-    mSync();return false;
-  },
-  rbs(d){rb.s=+d.v;rRules();return false},
-  set(d){S.set[d.k]=/^\d+$/.test(d.v)?+d.v:d.v;if(d.k==='favD')soft=true},
-  proxd(d){const x=+d.d,l=S.set.proxDays,i=l.indexOf(x);if(i<0)l.push(x);else l.splice(i,1)},
-  live(){S.live=!S.live},
-  mv(d){S.set.maxV=Math.max(1,Math.min(14,S.set.maxV+ +d.v));soft=true},
-  lift(d){S.set.maxV=+d.v;soft=true},
-  vopen(d){
-    const act=DN.map((_,i)=>i).filter(i=>S.days[i].on),pl=S.res?S.res.places.filter(x=>place(x.id)):[],n=i=>pl.filter(x=>x.day===i).length;
-    const day=d.d!=null?+d.d:act.length?act.reduce((a,b)=>n(b)<n(a)?b:a):1;
-    VB=VB.open?{...VB,day}:{open:true,name:'',type:VB.type,day,who:[],fill:1,q:''};
-    rVisit();$('#visit').scrollIntoView({block:'nearest'});$('#vname').focus({preventScroll:true});return false;
-  },
-  vclose(){VB.open=false;rVisit();const b=$('#addv');if(b)b.focus({preventScroll:true});return false},
-  vtype(d,b){VB.type=d.v;return vre(b)},
-  vday(d,b){VB.day=+d.d;return vre(b)},
-  vfill(d,b){VB.fill=+d.v;return vre(b)},
-  vwho(d,b){
-    const i=VB.who.indexOf(d.id),q=VB.q;VB.q='';
-    if(i<0)VB.who.push(d.id);else VB.who.splice(i,1);
-    if(!q)return vre(b);
-    rVisit();$('#vq').focus({preventScroll:true});return false;
-  },
-  vadd(){
-    const V=VB,t=V.type,who=V.who.map(person).filter(Boolean),def=S.set.team[t];
-    if(!V.fill&&!who.length)return false;
-    const n=[0,1].map(k=>who.filter(p=>p.pool===k).length),st=[0,1].map(k=>V.fill?Math.max(def[k],n[k]):n[k]),own=k=>st[k]===def[k]&&V.fill?null:st[k];
-    const m=S.places.filter(p=>p.type===t).length,id=nid(),day=S.days[V.day];
-    day.on=true;
-    S.places.splice(t==='main'?m:S.places.length,0,{id,name:V.name.trim()||TA[t]+' '+(m+1),type:t,dist:'mid',day:V.day,gender:who.length&&who.length===st[0]+st[1]?'any':'def',c:own(0),a:own(1)});
-    who.forEach(p=>addRule(p.id,'pin',id,1));
-    const k=S.places.filter(p=>p.day===V.day).length;if(k>(day.cap==null?S.set.cap:day.cap))day.cap=k;
-    VB.open=false;soft=true;focusId='addv';
-  },
-  fixday(d){const p=place(d.id);p.day=p.day===+d.d?-1:+d.d},
-  mrule(d){
-    if(d.t==='pin'||d.t==='ban')addRule(d.m,d.t,d.p,1);
-    else if(d.t==='unpin')S.rules=S.rules.filter(r=>!(r.t==='pin'&&r.a===d.m&&r.b===d.p));
-    else{const p=person(d.m),x=+d.d;if(p&&!p.off.includes(x))p.off.push(x)}
-  },
-  reset(d,b){
-    if(d.sure){back=JSON.stringify(S);const t=S.theme;S=fresh();S.theme=t;note='Everything reset.';return}
-    b.dataset.sure='1';b.textContent='Tap again to reset';
-    setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Reset everything'}},2600);
-    return false;
-  },
-  theme(d){S.theme=d.v;applyTheme();save();render();return false},
-  exp(){
-    const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({app:'mashwar',v:1,at:new Date().toISOString(),data:S},null,1)],{type:'application/json'}));
-    a.href=u;a.download='mashwar-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),1500);note='Backup file exported.';rSet();return false;
-  },
-  imp(){const f=$('#imp');f.value='';f.click();return false},
-  undo(){if(!back)return false;const t=S.theme,cur=JSON.stringify(S);S=JSON.parse(back);S.theme=t;back=cur;note='Previous data restored.'},
-  solve(){solve(false);return false},
-  shuffle(){S.seed=(S.seed||1)+1;solve(true);return false},
-  dd(d,b){if(anchor===b)shut(true);else ddMenu(b);return false},
-  chip(d,b){if(anchor===b)shut(true);else chipMenu(b);return false},
-  pick(d){
-    const b=document.getElementById(d.dd);if(!b)return false;
-    const f=b.dataset.f;focusId=b.id;
-    if(f==='rt'){rb.t=d.v;rRules();const n=document.getElementById(focusId);focusId='';if(n)n.focus({preventScroll:true});return false}
-    F[f](b.dataset,d.v,null);
-  },
-  copy(d,b){
-    const t=planText(d.np==='1'),l=b.textContent;
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}).then(()=>{b.textContent='Copied';setTimeout(()=>{if(b.isConnected)b.textContent=l},1200)});
-    return false;
+  const clean = a => (Array.isArray(a) ? a : [])
+    .filter(r => r && typeof r.s === 'number' && isFinite(r.s) && r.s >= 0)
+    .map(r => ({ s: r.s, t: typeof r.t === 'number' && isFinite(r.t) ? r.t : 0 }));
+
+  function h(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid);
+    return n;
   }
-};
-const F={
-  cap(d,v,n){S.days[+d.d].cap=n},
-  pname(d,v){const p=place(d.id);if(v.trim())p.name=v.trim()},
-  pday(d,v){place(d.id).day=+v},
-  pgen(d,v){place(d.id).gender=v},
-  pc(d,v,n){place(d.id).c=n},
-  pa(d,v,n){place(d.id).a=n},
-  name(d,v){person(d.id).name=v.trim()},
-  target(d,v,n){person(d.id).target=n},
-  pmax(d,v,n){person(d.id).max=n},
-  setmax(d,v,n){S.set.maxV=n||1;soft=true},
-  setg(d,v){S.set.gender=v},
-  setcap(d,v,n){S.set.cap=n||1},
-  team(d,v,n){S.set.team[d.t][+d.i]=n||0}
-};
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]'),k=b&&b.dataset.act;
-  if(k!=='chip'&&k!=='dd'&&k!=='mp'&&!(pk&&$('#menu').contains(e.target)))shut();
-  if(!b)return;
-  const fn=A[k];note='';
-  if(fn&&fn(b.dataset,b)!==false)commit();
-});
-document.addEventListener('change',e=>{
-  const t=e.target,f=t.dataset.f;if(!f||!F[f])return;
-  const v=t.value,n=v===''?null:Math.max(0,Math.round(+v)||0);
-  F[f](t.dataset,v,n);commit();
-});
-document.addEventListener('input',e=>{
-  const t=e.target;
-  if(t.id==='vname')VB.name=t.value;
-  else if(t.id==='vq'){VB.q=t.value;fVisit()}
-  else if(t.id==='pq'){pq=t.value;fPeople()}
-  else if(t.id==='mq'&&pk)mFind(t.value);
-});
-document.addEventListener('toggle',e=>{if(e.target.id==='setd')open=e.target.open;else if(e.target.id==='softd')openSoft=e.target.open},true);
-document.addEventListener('keydown',e=>{
-  const m=$('#menu'),mod=e.ctrlKey||e.metaKey||e.altKey,t=e.target;
-  if(!m.hidden){
-    if(pk&&m.contains(t)){
-      const inq=t.id==='mq';
-      if(e.key==='Enter'&&inq&&!mod&&!e.isComposing){
-        e.preventDefault();
-        const o=m.querySelector('[role=option]');
-        if(!fold(pk.q))shut(true);else if(o)A.mt(o.dataset);
+
+  const store = {
+    all() {
+      try {
+        const d = JSON.parse(localStorage.getItem(KEY));
+        return d && typeof d === 'object' ? d : {};
+      } catch (e) {
+        return {};
+      }
+    },
+    runs(id) {
+      const a = this.all()[id];
+      return Array.isArray(a) ? a : [];
+    },
+    add(id, score) {
+      const d = this.all();
+      const a = Array.isArray(d[id]) ? d[id] : [];
+      a.push({ s: score, t: Date.now() });
+      d[id] = a.slice(-200);
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    },
+    any() {
+      return Object.values(this.all()).some(a => Array.isArray(a) && a.length);
+    },
+    merge(src) {
+      const d = this.all();
+      let added = 0;
+      for (const id of IDS) {
+        const cur = clean(d[id]);
+        const seen = new Set(cur.map(r => r.t + ':' + r.s));
+        const fresh = clean(src[id]).filter(r => {
+          const k = r.t + ':' + r.s;
+          return !seen.has(k) && seen.add(k);
+        });
+        if (!fresh.length) continue;
+        const next = cur.concat(fresh).sort((a, b) => a.t - b.t).slice(-200);
+        const kept = next.filter(r => fresh.includes(r)).length;
+        if (!kept) continue;
+        d[id] = next;
+        added += kept;
+      }
+      if (!added) return 0;
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { return -1; }
+      return added;
+    },
+    clear() {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+    }
+  };
+
+  function scope() {
+    const timers = new Set();
+    const offs = [];
+    let dead = false;
+    return {
+      after(ms, fn) {
+        const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms);
+        timers.add(id);
+        return id;
+      },
+      cancel(id) { clearTimeout(id); timers.delete(id); },
+      frame(fn) { requestAnimationFrame(() => { if (!dead) fn(); }); },
+      wait(ms) { return new Promise(res => this.after(ms, res)); },
+      on(target, type, fn, opts) {
+        target.addEventListener(type, fn, opts);
+        offs.push(() => target.removeEventListener(type, fn, opts));
+      },
+      end() {
+        dead = true;
+        timers.forEach(clearTimeout);
+        timers.clear();
+        offs.splice(0).forEach(f => f());
+      }
+    };
+  }
+
+  function reaction(stage, sc, done) {
+    const TOTAL = 5;
+    const times = [];
+    let state = 'idle';
+    let t0 = 0;
+    let timer = 0;
+    const big = h('div', { class: 'big' });
+    const sub = h('div', { class: 'label' });
+    const dots = Array.from({ length: TOTAL }, () => h('i'));
+    const pips = h('div', { class: 'pips' }, dots);
+    const field = h('div', { class: 'field' }, h('div', { class: 'readout' }, big, sub), pips);
+    stage.replaceChildren(field);
+
+    const set = (s, b, l) => {
+      state = s;
+      field.dataset.state = s;
+      big.textContent = b;
+      sub.textContent = l;
+      dots.forEach((d, i) => d.classList.toggle('on', i < times.length));
+    };
+    const arm = () => {
+      set('wait', 'Wait', '');
+      timer = sc.after(rand(1500, 4500), () => {
+        field.dataset.state = 'go';
+        big.textContent = '';
+        sc.frame(() => {
+          if (state !== 'wait' || field.dataset.state !== 'go') return;
+          t0 = performance.now();
+          state = 'go';
+        });
+      });
+    };
+    const early = () => {
+      sc.cancel(timer);
+      set('early', 'Too soon', 'Press to retry');
+    };
+    const press = () => {
+      const now = performance.now();
+      if (state === 'wait') early();
+      else if (state === 'go') {
+        const rt = Math.round(now - t0);
+        if (rt < 100) return early();
+        times.push(rt);
+        set('shown', String(rt), times.length < TOTAL ? 'ms · press to continue' : 'ms · press to finish');
+      } else if (state === 'early') arm();
+      else if (state === 'shown') {
+        if (times.length < TOTAL) arm();
+        else done(avg(times), times.join(' · ') + ' ms');
+      }
+    };
+    sc.on(field, 'pointerdown', e => { e.preventDefault(); press(); });
+    sc.on(document, 'keydown', e => { if (isPress(e)) { e.preventDefault(); press(); } });
+    arm();
+  }
+
+  function inhibit(stage, sc, done) {
+    const TOTAL = 24;
+    const plan = shuffle(Array.from({ length: TOTAL }, (_, i) => i < 17));
+    const rts = [];
+    let errors = 0;
+    let i = -1;
+    let state = 'gap';
+    let t0 = 0;
+    let timer = 0;
+    const mark = h('div', { class: 'mark' });
+    const count = h('div', { class: 'label corner' });
+    const field = h('div', { class: 'field plain' }, mark, count);
+    stage.replaceChildren(field);
+
+    const finish = () => {
+      const acc = Math.round((TOTAL - errors) / TOTAL * 100);
+      if (!rts.length || acc < 80) return done(null, `Accuracy ${acc}% · below 80%, not recorded`);
+      done(avg(rts), `Accuracy ${acc}% · ${plural(errors, 'error')}`);
+    };
+    const next = () => {
+      i++;
+      if (i >= TOTAL) return finish();
+      state = 'gap';
+      mark.dataset.kind = 'fix';
+      count.textContent = `${i + 1} / ${TOTAL}`;
+      timer = sc.after(rand(700, 1800), show);
+    };
+    const feedback = ok => {
+      state = 'fb';
+      sc.cancel(timer);
+      if (!ok) errors++;
+      mark.dataset.kind = ok ? 'ok' : 'bad';
+      sc.after(ok ? 260 : 520, next);
+    };
+    const show = () => {
+      state = 'pre';
+      mark.dataset.kind = plan[i] ? 'go' : 'stop';
+      sc.frame(() => {
+        if (state !== 'pre') return;
+        t0 = performance.now();
+        state = plan[i] ? 'go' : 'stop';
+        timer = sc.after(900, () => feedback(state === 'stop'));
+      });
+    };
+    const press = () => {
+      const now = performance.now();
+      if (state === 'fb') return;
+      if (state === 'go' && now - t0 >= 100) {
+        rts.push(now - t0);
+        feedback(true);
+      } else feedback(false);
+    };
+    sc.on(field, 'pointerdown', e => { e.preventDefault(); press(); });
+    sc.on(document, 'keydown', e => { if (isPress(e)) { e.preventDefault(); press(); } });
+    next();
+  }
+
+  function series(sc, total, expect, paint, count, finish) {
+    const log = [];
+    let i = -1;
+    let state = 'gap';
+    let t0 = 0;
+    let timer = 0;
+    const next = () => {
+      if (++i >= total) return finish(log);
+      state = 'gap';
+      paint('fix', i);
+      count.textContent = `${i + 1} / ${total}`;
+      timer = sc.after(rand(600, 1400), show);
+    };
+    const feedback = (ok, rt) => {
+      state = 'fb';
+      sc.cancel(timer);
+      log.push(ok ? rt : null);
+      paint(ok ? 'ok' : 'bad', i);
+      sc.after(ok ? 260 : 520, next);
+    };
+    const show = () => {
+      state = 'pre';
+      paint('cue', i);
+      sc.frame(() => {
+        if (state !== 'pre') return;
+        t0 = performance.now();
+        state = 'live';
+        timer = sc.after(2500, () => feedback(false));
+      });
+    };
+    next();
+    return answer => {
+      const rt = performance.now() - t0;
+      if (state === 'live') feedback(rt >= 100 && answer === expect(i), rt);
+    };
+  }
+
+  const tally = log => {
+    const rts = log.filter(v => v != null);
+    const acc = Math.round(rts.length / log.length * 100);
+    return rts.length * 5 < log.length * 4
+      ? { text: `Accuracy ${acc}% · below 80%, not recorded` }
+      : { mean: avg(rts), text: `Accuracy ${acc}%` };
+  };
+
+  function choice(stage, sc, done) {
+    const TOTAL = 20;
+    const plan = shuffle(Array.from({ length: TOTAL }, (_, i) => i % 2 === 0));
+    const mark = h('div', { class: 'mark' });
+    const count = h('div', { class: 'label corner' });
+    const field = h('div', { class: 'field plain' }, mark, count,
+      h('div', { class: 'label side l', text: '← Left' }),
+      h('div', { class: 'label side r', text: 'Right →' }));
+    stage.replaceChildren(field);
+
+    const paint = (kind, i) => { mark.dataset.kind = kind === 'cue' ? (plan[i] ? 'right' : 'left') : kind; };
+    const press = series(sc, TOTAL, i => plan[i], paint, count, log => {
+      const r = tally(log);
+      done(r.mean, r.mean == null ? r.text : `${r.text} · ${plural(log.filter(v => v == null).length, 'error')}`);
+    });
+    sc.on(field, 'pointerdown', e => {
+      e.preventDefault();
+      const b = field.getBoundingClientRect();
+      press(e.clientX > b.left + b.width / 2);
+    });
+    sc.on(document, 'keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      if (!e.repeat) press(e.key === 'ArrowRight');
+    });
+  }
+
+  function stroop(stage, sc, done) {
+    const TOTAL = 20;
+    const NAMES = ['Red', 'Green', 'Blue', 'Yellow'];
+    const KEYS = 'rgby';
+    const CODES = ['KeyR', 'KeyG', 'KeyB', 'KeyY'];
+    const plan = [];
+    for (const same of shuffle(Array.from({ length: TOTAL }, (_, i) => i < 8))) {
+      let c;
+      do { c = Math.floor(Math.random() * 4); } while (plan.length && c === plan[plan.length - 1].c);
+      plan.push({ c, w: same ? c : (c + 1 + Math.floor(Math.random() * 3)) % 4, same });
+    }
+    const mark = h('div', { class: 'mark' });
+    const word = h('div', { class: 'word', hidden: true });
+    const count = h('div', { class: 'label corner' });
+    const keys = h('div', { class: 'keys' }, NAMES.map((n, i) =>
+      h('button', { class: 'key', type: 'button', 'data-i': i }, h('u', { text: n[0] }), n.slice(1))));
+    stage.replaceChildren(h('div', { class: 'field plain col' }, h('div', { class: 'cue' }, mark, word), keys, count));
+
+    const paint = (kind, i) => {
+      const on = kind === 'cue';
+      if (on) {
+        word.textContent = NAMES[plan[i].w];
+        word.dataset.ink = KEYS[plan[i].c];
+      } else mark.dataset.kind = kind;
+      word.hidden = !on;
+      mark.hidden = on;
+    };
+    const press = series(sc, TOTAL, i => plan[i].c, paint, count, log => {
+      const r = tally(log);
+      if (r.mean == null) return done(null, r.text);
+      const of = same => log.filter((v, i) => v != null && plan[i].same === same);
+      const gap = Math.round(avg(of(false)) - avg(of(true)));
+      done(r.mean, `${r.text} · interference ${gap < 0 ? '−' : '+'}${Math.abs(gap)} ms`);
+    });
+    sc.on(keys, 'pointerdown', e => {
+      const k = e.target.closest('.key');
+      if (k) { e.preventDefault(); press(+k.dataset.i); }
+    });
+    sc.on(keys, 'click', e => {
+      const k = e.target.closest('.key');
+      if (k && e.detail === 0) press(+k.dataset.i);
+    });
+    sc.on(document, 'keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const k = e.key.toLowerCase();
+      const i = /^[a-z]$/.test(k) ? KEYS.indexOf(k) : CODES.indexOf(e.code);
+      if (i >= 0) { e.preventDefault(); press(i); }
+    });
+  }
+
+  function aim(stage, sc, done) {
+    const TOTAL = 20;
+    const times = [];
+    let misses = 0;
+    let t0 = 0;
+    const target = h('button', { class: 'target', type: 'button', 'aria-label': 'Target' });
+    const count = h('div', { class: 'label corner' });
+    const arena = h('div', { class: 'field plain arena' }, target, count);
+    stage.replaceChildren(arena);
+
+    const place = () => {
+      const n = times.length + 1;
+      const s = target.offsetWidth || 58;
+      const p = 16;
+      const x = p + Math.random() * Math.max(0, arena.clientWidth - s - p * 2);
+      const y = p + 28 + Math.random() * Math.max(0, arena.clientHeight - s - p * 2 - 28);
+      target.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      count.textContent = `${n} / ${TOTAL}`;
+      const on = target.classList.contains('in');
+      target.classList.toggle('in', !on);
+      target.classList.toggle('in2', on);
+      t0 = performance.now();
+      sc.frame(() => { t0 = performance.now(); });
+    };
+    sc.on(arena, 'pointerdown', e => {
+      e.preventDefault();
+      if (e.target !== target) {
+        misses++;
+        const on = arena.classList.contains('miss');
+        arena.classList.toggle('miss', !on);
+        arena.classList.toggle('miss2', on);
         return;
       }
-      if(e.key==='Backspace'&&inq&&!pk.q&&!e.repeat){if(rb[pk.id[1]].pop())mSync();return}
-      if(e.key==='Tab'){shut(true);return}
-      if(inq&&(e.key==='Home'||e.key==='End'))return;
-      if(!inq&&e.key.length===1&&e.key!==' '&&!mod){$('#mq').focus({preventScroll:true});return}
-    }
-    if(e.key==='Escape'){shut(true);return}
-    if(e.key==='Tab'){shut();return}
-    const k={ArrowDown:1,ArrowUp:-1,Home:-9,End:9}[e.key];
-    if(k){e.preventDefault();const l=[...m.querySelectorAll('button')],i=l.indexOf(document.activeElement),j=k===-9?0:k===9?l.length-1:i<0?(pk&&k===1?l.findIndex(x=>x.dataset.act==='mt'):0):(i+k+l.length)%l.length;if(l[j])l[j].focus()}
+      times.push(performance.now() - t0);
+      if (times.length >= TOTAL) return done(avg(times), `${TOTAL} targets · ${plural(misses, 'miss')}`);
+      place();
+    });
+    place();
   }
-  if((e.ctrlKey||e.metaKey)&&e.key==='Enter')solve(false);
-  else if(e.key==='Enter'&&e.target.id==='vname'&&!e.isComposing){const b=$('#visit [data-act=vadd]');if(b)b.click()}
-  else if(e.key==='Enter'&&t.id==='vq'&&!e.isComposing){const p=fold(VB.q)&&vHits()[0];if(p)A.vwho({id:p.id})}
-  else if(e.key==='Enter'&&t.id==='pq'&&!e.isComposing){const p=fold(pq)&&hits(S.people,pq)[0],n=p&&document.getElementById('nm_'+p.id);if(n){n.focus();n.select()}}
-  else if(e.key==='Escape'&&t.id==='vq'&&VB.q){VB.q=t.value='';fVisit()}
-  else if(e.key==='Escape'&&t.id==='pq'){pq=t.value='';fPeople()}
-  else if(m.hidden&&!mod&&(e.key==='/'||(e.code==='Slash'&&!e.shiftKey))&&!/^(INPUT|TEXTAREA)$/.test(t.tagName)){e.preventDefault();const n=$('#pq');n.scrollIntoView({block:'center'});n.focus({preventScroll:true});n.select()}
-  else if(e.key==='Escape'&&VB.open&&$('#visit').contains(e.target))A.vclose();
-});
-addEventListener('pointerdown',()=>{held=true},true);
-['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{held=false;if(pend){pend=false;setTimeout(render,60)}},true));
-addEventListener('resize',()=>{if(pk&&$('#menu').contains(document.activeElement))dock(anchor);else shut()});
-$('.out').addEventListener('scroll',()=>{if(anchor&&$('#result').contains(anchor))shut()},{passive:true});
-$('#imp').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
-  const fail=m=>{note=m;rSet()};
-  if(f.size>3e6)return fail('That file is too large to be a Mashwar backup.');
-  const r=new FileReader();
-  r.onerror=()=>fail('Could not read that file.');
-  r.onload=()=>{
-    let s=null;try{s=norm(JSON.parse(r.result))}catch(x){}
-    if(!s)return fail('Not a Mashwar backup — nothing was changed.');
-    back=JSON.stringify(S);s.theme=S.theme;S=s;stale=false;
-    note='Imported '+S.people.length+' people · '+S.places.length+' places.';
-    save();render();if(!S.res||busy)solve(false);
-  };
-  r.readAsText(f);
-});
-applyTheme();render();
-if(!S.res)solve(false);
+
+  function timing(stage, sc, done) {
+    const TOTAL = 5;
+    const GOAL = .75;
+    const errs = [];
+    const shown = [];
+    let state = 'hold';
+    let t0 = 0;
+    let dur = 0;
+    let w = 0;
+    const big = h('div', { class: 'big' });
+    const sub = h('div', { class: 'label' });
+    const dot = h('i');
+    const track = h('div', { class: 'track' }, h('b'), dot);
+    const dots = Array.from({ length: TOTAL }, () => h('i'));
+    const field = h('div', { class: 'field col timing' }, h('div', { class: 'readout' }, big, sub), track, h('div', { class: 'pips' }, dots));
+    stage.replaceChildren(field);
+
+    const set = (s, b, l) => {
+      state = s;
+      big.textContent = b;
+      sub.textContent = l;
+      field.classList.toggle('off', s === 'missed');
+      dots.forEach((d, i) => d.classList.toggle('on', i < errs.length));
+    };
+    const move = () => {
+      if (state !== 'run') return;
+      const p = (performance.now() - t0) / dur;
+      if (p >= 1) return set('missed', 'Missed', 'Press to retry');
+      dot.style.transform = `translate3d(${(p * w).toFixed(1)}px,0,0)`;
+      sc.frame(move);
+    };
+    const arm = () => {
+      set('hold', '', '');
+      track.classList.remove('on');
+      sc.after(rand(500, 1300), () => {
+        dur = rand(1200, 2400);
+        w = track.clientWidth;
+        dot.style.transform = 'translate3d(0,0,0)';
+        track.classList.add('on');
+        sc.frame(() => {
+          t0 = performance.now();
+          state = 'run';
+          move();
+        });
+      });
+    };
+    const press = () => {
+      const now = performance.now();
+      if (state === 'run') {
+        const e = Math.round(now - t0 - dur * GOAL);
+        const a = Math.abs(e);
+        errs.push(a);
+        shown.push((e < 0 ? '−' : e ? '+' : '') + a);
+        set('shown', shown[shown.length - 1], `ms ${e < 0 ? 'early' : e ? 'late' : 'exact'} · press to ${errs.length < TOTAL ? 'continue' : 'finish'}`);
+      } else if (state === 'missed') arm();
+      else if (state === 'shown') {
+        if (errs.length < TOTAL) arm();
+        else done(avg(errs), shown.join(' · ') + ' ms');
+      }
+    };
+    sc.on(field, 'pointerdown', e => { e.preventDefault(); press(); });
+    sc.on(document, 'keydown', e => { if (isPress(e)) { e.preventDefault(); press(); } });
+    arm();
+  }
+
+  function sequence(stage, sc, done, noise) {
+    const seq = [];
+    let pos = 0;
+    let open = false;
+    const cells = Array.from({ length: 9 }, (_, i) => h('button', { class: 'cell', type: 'button', 'data-i': i, 'aria-label': `Cell ${i + 1}` }));
+    const count = h('div', { class: 'label corner' });
+    const board = h('div', { class: 'board locked', style: '--n:3' }, cells);
+    stage.replaceChildren(h('div', { class: 'field plain' }, board, count));
+
+    const round = async () => {
+      open = false;
+      board.classList.add('locked');
+      let n;
+      do { n = Math.floor(Math.random() * 9); } while (n === seq[seq.length - 1]);
+      seq.push(n);
+      pos = 0;
+      count.textContent = `Length ${seq.length}`;
+      await sc.wait(650);
+      if (noise) flicker(cells, sc, 1, seq.length * 570 - 200);
+      for (const i of seq) {
+        cells[i].classList.add('lit');
+        await sc.wait(400);
+        cells[i].classList.remove('lit');
+        await sc.wait(170);
+      }
+      open = true;
+      board.classList.remove('locked');
+    };
+    const pick = c => {
+      if (!open) return;
+      const i = +c.dataset.i;
+      if (i !== seq[pos]) {
+        open = false;
+        board.classList.add('locked');
+        c.classList.add('wrong');
+        cells[seq[pos]].classList.add('lit');
+        const step = pos + 1;
+        sc.after(1000, () => done(seq.length - 1, `Missed step ${step} of ${seq.length}`));
+        return;
+      }
+      const on = c.classList.contains('tap');
+      c.classList.toggle('tap', !on);
+      c.classList.toggle('tap2', on);
+      pos++;
+      if (pos === seq.length) round();
+    };
+    sc.on(board, 'pointerdown', e => {
+      const c = e.target.closest('.cell');
+      if (c) { e.preventDefault(); pick(c); }
+    });
+    sc.on(board, 'click', e => {
+      const c = e.target.closest('.cell');
+      if (c && e.detail === 0) pick(c);
+    });
+    round();
+  }
+
+  function digits(stage, sc, done, noise) {
+    let n = 3;
+    const field = h('div', { class: 'field plain' });
+    stage.replaceChildren(field);
+
+    const gen = len => {
+      let s = String(1 + Math.floor(Math.random() * 9));
+      while (s.length < len) s += Math.floor(Math.random() * 10);
+      return s;
+    };
+    const round = () => {
+      const num = gen(n);
+      const ms = 1200 + n * 550;
+      field.replaceChildren(
+        h('div', { class: 'digits', style: `--len:${n}`, text: num }),
+        h('div', { class: 'bar', style: `animation-duration:${ms}ms` }),
+        h('div', { class: 'label corner', text: `${n} digits` })
+      );
+      const stop = noise && storm(field, sc);
+      sc.after(ms, async () => {
+        if (stop) {
+          field.firstChild.textContent = '';
+          field.classList.add('loud');
+          await sc.wait(2600);
+          stop();
+          field.classList.remove('loud');
+        }
+        const input = h('input', { class: 'entry', type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false', maxlength: String(n + 6), 'aria-label': 'Number' });
+        const form = h('form', {
+          class: 'entryform',
+          onsubmit: e => {
+            e.preventDefault();
+            const v = input.value.replace(/\D/g, '');
+            if (!v) return;
+            if (v === num) { n++; round(); }
+            else done(n - 1, `Shown ${num} · entered ${v}`);
+          }
+        }, input, h('button', { class: 'btn', type: 'submit', text: 'Enter' }));
+        field.replaceChildren(form, h('div', { class: 'label corner', text: `${n} digits` }));
+        input.focus();
+      });
+    };
+    round();
+  }
+
+  function grid(stage, sc, done, noise) {
+    let level = 1;
+    let lives = 3;
+    let cleared = 0;
+    let targets = new Set();
+    let found = 0;
+    let wrong = 0;
+    let open = false;
+    const count = h('div', { class: 'label corner' });
+    const board = h('div', { class: 'board locked' });
+    stage.replaceChildren(h('div', { class: 'field plain' }, board, count));
+
+    const status = () => { count.textContent = `Level ${level} · ${'●'.repeat(lives)}${'○'.repeat(3 - lives)}`; };
+    const round = () => {
+      const tiles = Math.min(level + 2, 24);
+      const n = tiles <= 4 ? 3 : tiles <= 7 ? 4 : tiles <= 11 ? 5 : tiles <= 17 ? 6 : 7;
+      targets = new Set(shuffle([...Array(n * n).keys()]).slice(0, tiles));
+      found = 0;
+      wrong = 0;
+      open = false;
+      status();
+      board.style.setProperty('--n', n);
+      board.classList.add('locked');
+      const cells = Array.from({ length: n * n }, (_, i) => h('button', { class: 'cell', type: 'button', 'data-i': i, 'aria-label': `Tile ${i + 1}` }));
+      board.replaceChildren(...cells);
+      sc.after(500, () => {
+        cells.forEach((c, i) => { if (targets.has(i)) c.classList.add('lit'); });
+        if (noise) flicker(cells, sc, Math.ceil(tiles / 3), 1900 + tiles * 60);
+        sc.after(1100 + tiles * 60, () => {
+          cells.forEach(c => c.classList.remove('lit'));
+          if (noise) return sc.after(900, () => { open = true; board.classList.remove('locked'); });
+          open = true;
+          board.classList.remove('locked');
+        });
+      });
+    };
+    const pick = c => {
+      if (!open || c.classList.contains('hit') || c.classList.contains('wrong')) return;
+      const i = +c.dataset.i;
+      if (targets.has(i)) {
+        c.classList.add('hit');
+        if (++found === targets.size) {
+          open = false;
+          board.classList.add('locked');
+          cleared = level;
+          level++;
+          sc.after(550, round);
+        }
+        return;
+      }
+      c.classList.add('wrong');
+      if (++wrong === 3) {
+        open = false;
+        board.classList.add('locked');
+        lives--;
+        status();
+        board.querySelectorAll('.cell').forEach((x, j) => { if (targets.has(j)) x.classList.add('lit'); });
+        sc.after(1100, () => (lives ? round() : done(cleared, `Stopped at level ${level}`)));
+      }
+    };
+    sc.on(board, 'pointerdown', e => {
+      const c = e.target.closest('.cell');
+      if (c) { e.preventDefault(); pick(c); }
+    });
+    sc.on(board, 'click', e => {
+      const c = e.target.closest('.cell');
+      if (c && e.detail === 0) pick(c);
+    });
+    round();
+  }
+
+  function order(stage, sc, done) {
+    const SIDE = 5;
+    const MAX = SIDE * SIDE;
+    let n = 4;
+    let pos = 0;
+    let open = false;
+    const count = h('div', { class: 'label corner' });
+    const board = h('div', { class: 'board order', style: `--n:${SIDE}` });
+    stage.replaceChildren(h('div', { class: 'field plain' }, board, count));
+
+    const round = () => {
+      pos = 0;
+      count.textContent = `${n} numbers`;
+      const at = shuffle([...Array(MAX).keys()]).slice(0, n);
+      board.classList.remove('masked');
+      board.replaceChildren(...Array.from({ length: MAX }, (_, i) => {
+        const k = at.indexOf(i);
+        return k < 0 ? h('span') : h('button', { class: 'cell', type: 'button', 'data-k': k, text: String(k + 1) });
+      }));
+      open = true;
+    };
+    const pick = c => {
+      if (!open || c.classList.contains('hit')) return;
+      if (+c.dataset.k !== pos) {
+        open = false;
+        board.classList.remove('masked');
+        c.classList.add('wrong');
+        sc.after(1300, () => done(n > 4 ? n - 1 : 0, `Missed number ${pos + 1} of ${n}`));
+        return;
+      }
+      c.classList.add('hit');
+      board.classList.add('masked');
+      if (++pos < n) return;
+      open = false;
+      if (n === MAX) return done(MAX, 'Board cleared');
+      n++;
+      sc.after(500, round);
+    };
+    sc.on(board, 'pointerdown', e => {
+      const c = e.target.closest('.cell');
+      if (c) { e.preventDefault(); pick(c); }
+    });
+    sc.on(board, 'click', e => {
+      const c = e.target.closest('.cell');
+      if (c && e.detail === 0) pick(c);
+    });
+    round();
+  }
+
+  function storm(field, sc) {
+    const layer = h('div', { class: 'storm', 'aria-hidden': 'true' });
+    let on = true;
+    const tick = () => {
+      if (!on) return;
+      const s = h('span', {
+        text: String(Math.floor(Math.random() * 10 ** (1 + Math.floor(Math.random() * 4)))),
+        style: `left:${rand(2, 84).toFixed(1)}%;top:${rand(10, 82).toFixed(1)}%;font-size:${rand(1.2, 3.6).toFixed(2)}rem;--r:${Math.round(rand(-16, 16))}deg`
+      });
+      layer.append(s);
+      sc.after(750, () => s.remove());
+      sc.after(rand(70, 170), tick);
+    };
+    field.append(layer);
+    tick();
+    return () => { on = false; layer.remove(); };
+  }
+
+  function flicker(cells, sc, k, ms) {
+    const end = performance.now() + ms;
+    const tick = () => {
+      if (performance.now() > end) return;
+      for (let j = 0; j < k; j++) {
+        const c = cells[Math.floor(Math.random() * cells.length)];
+        c.classList.add('decoy');
+        sc.after(160, () => c.classList.remove('decoy'));
+      }
+      sc.after(rand(120, 260), tick);
+    };
+    tick();
+  }
+
+  function flanker(stage, sc, done) {
+    const TOTAL = 20;
+    const plan = shuffle(Array.from({ length: TOTAL }, (_, i) => ({ right: i % 2 === 0, same: i % 5 < 2 })));
+    const mark = h('div', { class: 'mark' });
+    const arrows = Array.from({ length: 5 }, () => h('i'));
+    const row = h('div', { class: 'flank', hidden: true }, arrows);
+    const count = h('div', { class: 'label corner' });
+    const field = h('div', { class: 'field plain' }, mark, row, count,
+      h('div', { class: 'label side l', text: '← Left' }),
+      h('div', { class: 'label side r', text: 'Right →' }));
+    stage.replaceChildren(field);
+
+    const paint = (kind, i) => {
+      const on = kind === 'cue';
+      if (on) arrows.forEach((a, j) => a.classList.toggle('l', (j === 2 || plan[i].same) !== plan[i].right));
+      else mark.dataset.kind = kind;
+      row.hidden = !on;
+      mark.hidden = on;
+    };
+    const press = series(sc, TOTAL, i => plan[i].right, paint, count, log => {
+      const r = tally(log);
+      if (r.mean == null) return done(null, r.text);
+      const of = same => log.filter((v, i) => v != null && plan[i].same === same);
+      const gap = Math.round(avg(of(false)) - avg(of(true)));
+      done(r.mean, `${r.text} · interference ${gap < 0 ? '−' : '+'}${Math.abs(gap)} ms`);
+    });
+    sc.on(field, 'pointerdown', e => {
+      e.preventDefault();
+      const b = field.getBoundingClientRect();
+      press(e.clientX > b.left + b.width / 2);
+    });
+    sc.on(document, 'keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      if (!e.repeat) press(e.key === 'ArrowRight');
+    });
+  }
+
+  function track(stage, sc, done, noise) {
+    const S = 46;
+    let level = 1;
+    let dots = [];
+    let need = 0;
+    let found = 0;
+    let open = false;
+    let moving = false;
+    let last = 0;
+    let w = 0;
+    let ht = 0;
+    const count = h('div', { class: 'label corner' });
+    const arena = h('div', { class: 'field plain mot locked' }, count);
+    stage.replaceChildren(arena);
+
+    const draw = d => { d.el.style.transform = `translate3d(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px,0)`; };
+    const step = () => {
+      if (!moving) return;
+      const now = performance.now();
+      const dt = Math.min(now - last, 50) / 1000;
+      last = now;
+      for (const d of dots) {
+        if (Math.random() < dt * 1.5) d.turn = rand(-1.6, 1.6);
+        const c = Math.cos(d.turn * dt);
+        const s = Math.sin(d.turn * dt);
+        [d.vx, d.vy] = [d.vx * c - d.vy * s, d.vx * s + d.vy * c];
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        if (d.x < 0 || d.x > w) { d.vx = -d.vx; d.x = Math.max(0, Math.min(w, d.x)); }
+        if (d.y < 0 || d.y > ht) { d.vy = -d.vy; d.y = Math.max(0, Math.min(ht, d.y)); }
+        draw(d);
+      }
+      sc.frame(step);
+    };
+    const round = () => {
+      const total = level < 4 ? 8 : 10;
+      const speed = (90 + level * 14) * Math.min(1.25, Math.max(.7, arena.clientWidth / 600));
+      const spots = [];
+      w = Math.max(0, arena.clientWidth - S);
+      ht = Math.max(0, arena.clientHeight - S);
+      need = Math.min(level + 1, 5);
+      found = 0;
+      for (let k = 0; spots.length < total; k++) {
+        const p = { x: rand(0, w), y: rand(0, ht) };
+        if (k > 300 || spots.every(q => Math.hypot(q.x - p.x, q.y - p.y) > S * 1.5)) spots.push(p);
+      }
+      dots.forEach(d => d.el.remove());
+      dots = spots.map((p, i) => {
+        const a = rand(0, Math.PI * 2);
+        const d = { ...p, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, turn: 0, hot: i < need, el: h('button', { class: 'dot', type: 'button', 'data-i': i, 'aria-label': `Dot ${i + 1}` }) };
+        draw(d);
+        return d;
+      });
+      arena.append(...dots.map(d => d.el));
+      arena.classList.add('locked');
+      count.textContent = `Level ${level} · watch ${need}`;
+      sc.after(450, () => dots.forEach(d => d.el.classList.toggle('lit', d.hot)));
+      sc.after(2100, () => {
+        dots.forEach(d => d.el.classList.remove('lit'));
+        count.textContent = `Level ${level} · track`;
+      });
+      sc.after(2500, () => {
+        moving = true;
+        last = performance.now();
+        if (noise) flicker(dots.map(d => d.el), sc, 2, 4700);
+        step();
+      });
+      sc.after(7500, () => {
+        moving = false;
+        open = true;
+        arena.classList.remove('locked');
+        count.textContent = `Level ${level} · pick ${need}`;
+      });
+    };
+    const pick = el => {
+      if (!open || el.classList.contains('hit')) return;
+      if (!dots[+el.dataset.i].hot) {
+        open = false;
+        arena.classList.add('locked');
+        el.classList.add('wrong');
+        dots.forEach(d => { if (d.hot) d.el.classList.add('lit'); });
+        sc.after(1300, () => done(level - 1, `Lost a target at level ${level}`));
+        return;
+      }
+      el.classList.add('hit');
+      if (++found < need) return;
+      open = false;
+      level++;
+      sc.after(600, round);
+    };
+    sc.on(arena, 'pointerdown', e => {
+      const el = e.target.closest('.dot');
+      if (el) { e.preventDefault(); pick(el); }
+    });
+    sc.on(arena, 'click', e => {
+      const el = e.target.closest('.dot');
+      if (el && e.detail === 0) pick(el);
+    });
+    round();
+  }
+
+  function nback(stage, sc, done) {
+    const SET = 'BCDFGHJKLMNPQRSTVZ';
+    let n = 1;
+    let live = false;
+    let hot = false;
+    let pressed = false;
+    let errors = 0;
+    const glyph = h('div', { class: 'word glyph' });
+    const count = h('div', { class: 'label corner' });
+    const field = h('div', { class: 'field' }, glyph, count);
+    stage.replaceChildren(field);
+
+    const block = async () => {
+      const len = 14 + n;
+      const plan = Array(n).fill(false).concat(shuffle(Array.from({ length: 14 }, (_, i) => i < 5)));
+      const seq = [];
+      errors = 0;
+      glyph.dataset.kind = '';
+      glyph.textContent = `${n}-back`;
+      count.textContent = 'Get ready';
+      await sc.wait(1600);
+      for (let i = 0; i < len; i++) {
+        let c = seq[i - n];
+        if (!plan[i]) {
+          do { c = SET[Math.floor(Math.random() * SET.length)]; } while (c === seq[i - n] || c === seq[i - 1]);
+        }
+        seq.push(c);
+        hot = plan[i];
+        pressed = false;
+        glyph.dataset.kind = '';
+        glyph.textContent = c;
+        count.textContent = `${n}-back · ${i + 1} / ${len}`;
+        live = true;
+        await sc.wait(1400);
+        live = false;
+        if (hot && !pressed) errors++;
+        glyph.textContent = '';
+        await sc.wait(300);
+      }
+      if (errors > 2) return done(n - 1, `Stopped at ${n}-back · ${plural(errors, 'error')}`);
+      n++;
+      block();
+    };
+    const press = () => {
+      if (!live || pressed) return;
+      pressed = true;
+      if (!hot) errors++;
+      glyph.dataset.kind = hot ? 'ok' : 'bad';
+    };
+    sc.on(field, 'pointerdown', e => { e.preventDefault(); press(); });
+    sc.on(document, 'keydown', e => { if (isPress(e)) { e.preventDefault(); press(); } });
+    block();
+  }
+
+  const TESTS = [
+    { id: 'reaction', name: 'Reaction', unit: 'ms', lower: true, rule: 'Press the moment the field lights. Five trials.', run: reaction },
+    { id: 'inhibit', name: 'Go / No-Go', unit: 'ms', lower: true, rule: 'Press for the disc. Hold for the square.', run: inhibit },
+    { id: 'choice', name: 'Choice', unit: 'ms', lower: true, rule: 'Follow the arrow. Arrow keys or tap that side.', run: choice },
+    { id: 'stroop', name: 'Stroop', unit: 'ms', lower: true, rule: 'Name the ink, not the word. Keys R G B Y.', run: stroop },
+    { id: 'flanker', name: 'Flanker', unit: 'ms', lower: true, rule: 'Answer the centre arrow. Ignore the rest.', run: flanker },
+    { id: 'aim', name: 'Aim', unit: 'ms', lower: true, rule: 'Hit twenty targets. Mean time per target.', run: aim },
+    { id: 'timing', name: 'Timing', unit: 'ms', lower: true, rule: 'Press as the dot crosses the line. Mean error.', run: timing },
+    { id: 'track', name: 'Track', unit: 'levels', lower: false, rule: 'Follow the marked dots through the crowd, then pick them.', noise: 'Noise: dots flash at random while they move.', run: track },
+    { id: 'sequence', name: 'Sequence', unit: 'steps', lower: false, rule: 'Repeat the pattern. It grows by one.', noise: 'Noise: red decoys flash during the pattern.', run: sequence },
+    { id: 'digits', name: 'Digits', unit: 'digits', lower: false, rule: 'Read the number. Type it back.', noise: 'Noise: stray numbers flood the screen while you read and hold.', run: digits },
+    { id: 'grid', name: 'Grid', unit: 'levels', lower: false, rule: 'Recall the lit tiles. Three lives.', noise: 'Noise: red decoys flicker over and after the pattern.', run: grid },
+    { id: 'order', name: 'Order', unit: 'numbers', lower: false, rule: 'Tap the numbers in order. They hide after the first.', run: order },
+    { id: 'nback', name: 'N-Back', unit: 'levels', lower: false, rule: 'Press when the letter matches the one N steps back. N grows.', run: nback }
+  ];
+
+  const IDS = TESTS.flatMap(t => (t.noise ? [t.id, t.id + '-noise'] : [t.id]));
+
+  const fmt = (t, v) => (v == null ? '—' : t.unit === 'ms' ? String(Math.round(v)) : Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const unitOf = (t, v) => (t.unit === 'ms' || v !== 1 ? t.unit : t.unit.slice(0, -1));
+
+  function stats(t) {
+    const list = store.runs(t.id).map(r => r.s).filter(v => typeof v === 'number' && isFinite(v));
+    if (!list.length) return { n: 0, list };
+    return { n: list.length, list, best: t.lower ? Math.min(...list) : Math.max(...list), mean: avg(list) };
+  }
+
+  function spark(t, list) {
+    if (list.length < 2) return h('div', { class: 'spark empty' });
+    const w = 240;
+    const ht = 56;
+    const p = 5;
+    const lo = Math.min(...list);
+    const hi = Math.max(...list);
+    const span = hi - lo || 1;
+    const pts = list.map((v, i) => [
+      p + i * (w - 2 * p) / (list.length - 1),
+      p + (t.lower ? v - lo : hi - v) / span * (ht - 2 * p)
+    ]);
+    const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+    const last = pts[pts.length - 1];
+    const box = h('div', { class: 'spark', role: 'img', 'aria-label': `Last ${list.length} results` });
+    box.innerHTML = `<svg viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+    box.append(h('i', { style: `left:${(last[0] / w * 100).toFixed(2)}%;top:${(last[1] / ht * 100).toFixed(2)}%` }));
+    return box;
+  }
+
+  let notice = '';
+  let seen = false;
+
+  function exportRecords() {
+    const d = store.all();
+    const records = {};
+    for (const id of IDS) {
+      const a = clean(d[id]);
+      if (a.length) records[id] = a;
+    }
+    const now = new Date();
+    const body = JSON.stringify({ app: 'reaction-time', version: 1, exported: now.toISOString(), records }, null, 2);
+    const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    const a = h('a', { href: url, download: `reaction-time-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`, hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function homeView() {
+    const rows = TESTS.map((t, i) => {
+      const s = stats(t);
+      return h('a', { class: 'row', href: `#/${t.id}`, style: `--d:${seen ? (i * .3).toFixed(1) : i}` },
+        h('span', { class: 'no', text: pad(i + 1) }),
+        h('span', { class: 'name', text: t.name }),
+        h('span', { class: 'rule', text: t.rule }),
+        h('span', { class: 'bestcol' },
+          h('b', { text: fmt(t, s.best) }),
+          h('small', { text: (s.n ? unitOf(t, s.best) : 'no record') + (t.noise && store.runs(t.id + '-noise').length ? ` · noise ${fmt(t, stats({ ...t, id: t.id + '-noise' }).best)}` : '') })));
+    });
+    seen = true;
+    let armed = false;
+    const erase = h('button', { class: 'link label', type: 'button', text: 'Erase records' });
+    erase.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        erase.textContent = 'Confirm erase';
+        erase.classList.add('warn');
+        return;
+      }
+      store.clear();
+      route();
+    });
+    erase.addEventListener('blur', () => {
+      armed = false;
+      erase.textContent = 'Erase records';
+      erase.classList.remove('warn');
+    });
+    const has = store.any();
+    const note = notice;
+    notice = '';
+    const save = h('button', { class: 'link label', type: 'button', text: 'Export', onclick: exportRecords });
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, tabindex: '-1', 'aria-hidden': 'true' });
+    const load = h('button', { class: 'link label load', type: 'button', text: 'Import', onclick: () => file.click() });
+    file.addEventListener('change', async () => {
+      const f = file.files[0];
+      if (!f) return;
+      let msg = 'Not a records file';
+      try {
+        const d = f.size > 2e6 ? null : JSON.parse(await f.text());
+        const src = d && d.records && typeof d.records === 'object' ? d.records : d;
+        if (src && typeof src === 'object' && IDS.some(id => Array.isArray(src[id]))) {
+          const n = store.merge(src);
+          msg = n < 0 ? 'Could not save in this browser' : n ? `Imported ${plural(n, 'run')}` : 'Nothing new to import';
+        }
+      } catch (e) {}
+      if (!file.isConnected) return;
+      notice = msg;
+      view.replaceChildren(homeView());
+      const b = view.querySelector('.load');
+      if (b) b.focus({ preventScroll: true });
+    });
+    return h('section', { class: 'home' },
+      h('div', { class: 'head' },
+        h('h1', null, 'Reaction ', h('em', { text: 'Time' })),
+        h('p', { class: 'label', text: 'Thirteen measures of speed, focus and memory' })),
+      h('div', { class: 'index' }, rows),
+      h('div', { class: 'foot' },
+        h('span', { class: 'label' + (note ? ' note' : ''), role: 'status', text: note || 'Records stay in this browser' }),
+        h('div', { class: 'acts' }, has && save, load, has && erase, file)));
+  }
+
+  function testView(base) {
+    const eff = () => (base.noise && noisy ? { ...base, id: base.id + '-noise' } : base);
+    let t = eff();
+    const knob = () => base.noise && h('button', {
+      class: 'link label knob', type: 'button', 'aria-pressed': String(noisy), text: `Noise ${noisy ? 'on' : 'off'}`,
+      onclick: e => {
+        noisy = !noisy;
+        try { if (noisy) localStorage.setItem(NOISE, '1'); else localStorage.removeItem(NOISE); } catch (err) {}
+        t = eff();
+        e.currentTarget.textContent = `Noise ${noisy ? 'on' : 'off'}`;
+        e.currentTarget.setAttribute('aria-pressed', String(noisy));
+        paint();
+      }
+    });
+    const idx = TESTS.indexOf(base);
+    const prev = TESTS[(idx + TESTS.length - 1) % TESTS.length];
+    const next = TESTS[(idx + 1) % TESTS.length];
+    const meta = h('aside', { class: 'meta' });
+    const stage = h('div', { class: 'stage' });
+    const fig = (k, v) => h('div', null, h('dt', { text: k }), h('dd', { text: String(v) }));
+
+    const paint = () => {
+      const s = stats(t);
+      meta.replaceChildren(
+        h('div', { class: 'no', text: `${pad(idx + 1)} / ${pad(TESTS.length)}` }),
+        h('h1', { text: t.name }),
+        h('p', { class: 'rule', text: t.rule }),
+        t !== base && h('div', { class: 'label tag', text: 'Noise records' }),
+        h('dl', { class: 'figures' }, fig('Best', fmt(t, s.best)), fig('Mean', fmt(t, s.mean)), fig('Runs', s.n)),
+        spark(t, s.list.slice(-24)),
+        h('nav', { class: 'pager label', 'aria-label': 'Adjacent tests' },
+          h('a', { href: `#/${prev.id}`, text: `← ${prev.name}` }),
+          h('a', { href: `#/${next.id}`, text: `${next.name} →` })));
+    };
+
+    const finish = (score, detail) => {
+      if (current) current.end();
+      const sc = current = scope();
+      document.body.classList.remove('running');
+      const before = stats(t);
+      const valid = score != null;
+      if (valid) {
+        score = t.unit === 'ms' ? Math.round(score) : score;
+        store.add(t.id, score);
+      }
+      const record = valid && (!before.n || (t.lower ? score < before.best : score > before.best));
+      const note = !valid ? 'No score' : !before.n ? 'First record' : record ? 'New best' : `Best ${fmt(t, before.best)} ${unitOf(t, before.best)}`;
+      const again = h('button', { class: 'btn', type: 'button', text: 'Again', onclick: start });
+      stage.replaceChildren(h('div', { class: 'panel' + (record ? ' record' : '') },
+        h('div', { class: 'label', text: (t !== base ? 'Noise · ' : '') + note }),
+        h('div', { class: 'score' }, h('b', { text: valid ? fmt(t, score) : '—' }), valid && h('span', { text: unitOf(t, score) })),
+        h('p', { class: 'detail', text: detail || '' }),
+        again,
+        knob()));
+      paint();
+      sc.after(500, () => again.focus({ preventScroll: true }));
+    };
+
+    function start() {
+      if (current) current.end();
+      const sc = current = scope();
+      document.body.classList.add('running');
+      t.run(stage, sc, finish, t !== base);
+    }
+
+    const btn = h('button', { class: 'btn start', type: 'button', text: 'Start', onclick: start });
+    stage.replaceChildren(h('div', { class: 'panel' },
+      h('div', { class: 'intro' },
+        h('div', { class: 'label', text: `${pad(idx + 1)} / ${pad(TESTS.length)}` }),
+        h('h2', { text: t.name }),
+        h('p', { text: t.rule })),
+      btn,
+      h('div', { class: 'label keyhint', text: 'Space' }),
+      knob(),
+      t.noise && h('p', { class: 'detail', text: t.noise })));
+    setTimeout(() => { if (btn.isConnected) btn.focus({ preventScroll: true }); }, 0);
+    paint();
+
+    return h('section', { class: 'test' }, meta,
+      h('div', { class: 'stagewrap' }, stage,
+        h('button', { class: 'stop label', type: 'button', text: 'Stop', onclick: () => route() })));
+  }
+
+  function route() {
+    if (current) { current.end(); current = null; }
+    document.body.classList.remove('running');
+    const id = location.hash.replace(/^#\/?/, '');
+    const t = TESTS.find(x => x.id === id);
+    navEl.querySelectorAll('a').forEach(a => {
+      if (t && a.getAttribute('href') === `#/${t.id}`) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    document.title = t ? `${t.name} · Reaction Time` : 'Reaction Time';
+    view.replaceChildren(t ? testView(t) : homeView());
+    window.scrollTo(0, 0);
+  }
+
+  navEl.append(...TESTS.map((t, i) => h('a', { href: `#/${t.id}`, title: t.name, 'aria-label': t.name, text: pad(i + 1) })));
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (document.body.classList.contains('running')) route();
+    else if (location.hash.replace(/^#\/?/, '')) location.hash = '#/';
+  });
+  window.addEventListener('hashchange', route);
+  route();
+})();
