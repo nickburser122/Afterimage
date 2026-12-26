@@ -3,11 +3,12 @@ import { TESTS, allIds } from './registry.js';
 import { store } from './store.js';
 
 const SLOTS = [
-  ['reaction', 'link', 'choice', 'frame'],
+  ['reaction', 'choice', 'timing'],
+  ['window', 'link', 'route', 'hold', 'frame', 'double'],
   ['glance'],
   ['flanker', 'inhibit', 'match', 'stroop', 'track'],
   ['nback', 'reverse', 'dual', 'grid'],
-  ['sums', 'equal'],
+  ['times', 'chain', 'divide', 'next', 'sums', 'make', 'larger', 'missing', 'column', 'prime', 'remainder', 'equal'],
   ['recall']
 ];
 

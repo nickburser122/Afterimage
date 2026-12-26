@@ -1,0 +1,53 @@
+:root[data-skin=calm]{
+--bg:light-dark(#e6ecf8,#0f1a30);
+--bg2:light-dark(#f5f8fe,#16233e);
+--ink:light-dark(#14233f,#e6ebf7);
+--dim:light-dark(#506080,#9aa8c6);
+--line:light-dark(rgba(20,35,63,.16),rgba(230,235,247,.16));
+--hot:#2f5fe0;
+--onhot:#fff;
+--go:#ffd84d;
+--acc:light-dark(#2250c4,#ffd84d);
+--on:#14233f;
+--stop:light-dark(#b23a28,#ff9b85);
+--cell:light-dark(#d6dff2,#223253);
+--disp:'Geist',system-ui,sans-serif;
+--round:28px;
+--ring:light-dark(rgba(47,95,224,.13),rgba(154,168,198,.13));
+--glow:0 24px 80px color-mix(in srgb,var(--hot) 38%,transparent);
+--ease:cubic-bezier(.3,.1,.2,1);
+
+& main>*{animation-duration:.9s}
+.panel{animation-duration:.9s}
+
+.head h1,.score b{font-weight:200;text-shadow:.07em .02em .13em color-mix(in srgb,var(--go) 75%,transparent)}
+.big{font-weight:200}
+.grouphead h2,.todayhead h2{font-weight:400}
+.step .name,.row .name{font-weight:400}
+.row .bestcol b,.figures dd{font-weight:400}
+.sum,.versus{font-weight:300}
+
+.today,.illusion,.stage{box-shadow:inset 0 0 0 1px var(--line)}
+.illusion{background:repeating-radial-gradient(circle at 50% 44%,transparent 0 35px,var(--ring) 35px 36px),var(--bg2)}
+.index{border-color:color-mix(in srgb,var(--hot) 45%,transparent)}
+.row,.step{transition:background .45s var(--ease),color .3s,border-radius .45s var(--ease)}
+.row:is(:hover,:focus-visible){border-radius:22px;border-bottom-color:transparent}
+.step:is(:hover,:focus-visible){border-radius:22px}
+.spark path{stroke:var(--acc)}
+
+.btn,.btn.start{transition-duration:.5s}
+.key,.tile{border-radius:20px}
+.cell,.twin i{border-radius:28%}
+.lamps i{border-width:2px;transition:background .06s,box-shadow .3s}
+.lamps i.on{border-color:var(--go);box-shadow:0 0 44px color-mix(in srgb,var(--go) 55%,transparent)}
+.strip i{border-radius:99px}
+.lane{border-radius:36px}
+.lane b{border-radius:4px}
+.lane.route i{border-radius:50%}
+.bar{height:4px;border-radius:99px}
+}
+
+:root[data-skin=calm] body:not(.running) .stage{background:repeating-radial-gradient(circle at 50% 50%,transparent 0 63px,var(--ring) 63px 64px),var(--bg2)}
+
+:root[data-skin=calm]::view-transition-old(root),
+:root[data-skin=calm]::view-transition-new(root){animation-duration:.9s}

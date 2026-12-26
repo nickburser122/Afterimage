@@ -1,19 +1,16 @@
 # Afterimage
 
-Static trainer for reaction speed, frame timing, focus, numbers, short-term and long-term memory. Twenty-two tests, no build step, no backend, works offline after the first load over HTTPS or localhost.
+Static trainer for reaction speed, frame timing, focus, math, short-term and long-term memory. Thirty-seven tests, no build step, no backend, works offline after the first load over HTTPS or localhost.
 
-Copied from `github.com/nickburser122/Afterimage` at commit `f241a45`. This version has not been deployed.
+Copied from `github.com/nickburser122/Afterimage` at commit `ac89453`. This version has not been deployed.
 
 ## What changed
 
-- New look for both skins. Bold is pink and deep green with Unbounded; Calm is blue and yellow with Geist.
-- The index opens with a working afterimage: stare at the dot for 12 seconds.
-- Two frame tests: Just Frame and Link.
-- Three new tests: Match, Sums and Equal.
-- Every test page lists what the device changes, one effect per line.
-- Results state what happened without counting mistakes or comparing you with your best.
-- Today has six steps.
-- The unused `js/app.js` and three unused fonts are gone.
+- Math has twelve tests, ten of them new.
+- Frames has seven tests, five of them new. A strip shows how many frames early or late each press was.
+- Bold and Calm each have their own shapes, motion and type. Both use the same layout measurements.
+- Today has seven steps, with one frame test and one math test every day.
+- The unused `js/app.js` and three unused fonts are left out.
 
 ## Paths
 
@@ -22,32 +19,52 @@ Copied from `github.com/nickburser122/Afterimage` at commit `f241a45`. This vers
 | `#/` | Today and every test |
 | `#/speed`, `#/frames`, `#/focus`, `#/short`, `#/numbers`, `#/long` | One group |
 | `#/reaction`, `#/choice`, `#/aim`, `#/timing`, `#/glance` | Speed |
-| `#/frame`, `#/link` | Frames |
+| `#/frame`, `#/link`, `#/window`, `#/hold`, `#/double`, `#/route`, `#/mash` | Frames |
 | `#/inhibit`, `#/stroop`, `#/flanker`, `#/match`, `#/track` | Focus |
 | `#/sequence`, `#/digits`, `#/reverse`, `#/grid`, `#/order`, `#/nback`, `#/dual` | Short-term |
-| `#/sums`, `#/equal` | Numbers |
+| `#/sums`, `#/times`, `#/divide`, `#/column`, `#/missing`, `#/remainder`, `#/next`, `#/chain`, `#/make`, `#/larger`, `#/prime`, `#/equal` | Math |
 | `#/recall` | Long-term |
 
 ## Frame tests
 
-One frame is 1/60 of a second (16.7 ms) on every screen. Presses use the browser's event time, not the time the script ran.
+Inspired by speedrun inputs. One frame is 1/60 of a second (16.7 ms) on every screen. Presses use the browser's event time, not the time the script ran.
 
-- Just Frame: four lamps light on a beat; press with the fourth. Screen and input delay add to the result, so compare runs on the same device.
-- Link: two lamps flash; press twice with the same gap. A constant delay cancels out, so this is the more reliable of the two. Uneven input delay still moves single results.
-- An attempt with a dropped screen frame is discarded and runs again. After eight repeats the run ends without a score.
-- If the browser rounds time to more than 4 ms, the test does not run.
+- Just Frame: four lamps light on a beat; press with the fourth.
+- Link: two lamps flash; press twice with the same gap.
+- Window: press while the line is inside the block. It narrows through 12, 9, 7, 5, 4, 3, 2 and 1 frames. The score is the narrowest window landed.
+- Hold: hold for 6 to 45 frames, then let go.
+- Double: press F and J, or two thumbs, on the same frame.
+- Route: sixteen arrows cross a line. A miss or wrong direction counts as ten frames.
+- Mash: presses in five seconds.
+
+Limits:
+
+- Screen and input delay add to Just Frame, Window and Route, so compare runs on the same device. A constant delay cancels out in Link and Hold. Uneven delay still moves single results.
+- Just Frame, Link and Window repeat an attempt with a dropped screen frame, and end without a score after eight repeats. Route leaves affected arrows out and needs twelve of sixteen to score.
+- If the browser rounds time to more than 4 ms, the timed tests do not run. Mash still does.
 - A browser cannot measure the delay of your screen, mouse or keyboard, so exact hits are not laboratory measurements.
+
+## Math tests
+
+- Sums, Times, Divide, Column, Missing, Remainder and Next: type answers for one minute. Problems grow as you solve them, and Skip costs nothing.
+- Chain: steps appear one at a time; type the final total. Two misses end the run.
+- Make: pick tiles that add up to the target. Any combination that works counts.
+- Larger, Prime and Equal: twenty left or right answers. Times are saved from 80% accuracy.
 
 ## Other tests
 
 - Match: two patterns, same or different. One tile may have moved.
-- Sums: mental arithmetic for one minute. The sums grow as you solve them.
-- Equal: two sums, same value or not.
-
 - Glance: a centre arrow and an outer disc appear together for 500 ms down to 17 ms, then a mask. Answer the arrow, then the position. Both must be right. 26 trials; the score is the mean exposure of the last ten.
 - Reverse: digit span typed backwards. Starts at 3; missing the first number scores 0.
 - Dual: N-back on place and letter together. Up to four errors clear a block.
 - Recall: word pairs that return after 1, 3, 7, 14, 30, 60 and 120 days. A run holds up to 15 reviews and 5 new pairs. A miss goes back to one day and repeats in the same run. You can add your own pairs. The score is the number of pairs recalled at least a day after learning.
+
+## Styles
+
+- Bold: pink and deep green, Unbounded, square edges, hard double-print shadows, stepped motion.
+- Calm: blue and yellow, light Geist, round shapes, soft glow, slow motion.
+
+`css/style.css` owns spacing, box sizes and line heights. The skin files change colour, type, shape and motion. Stage patterns are hidden during a run.
 
 ## Noise
 
@@ -57,10 +74,10 @@ One frame is 1/60 of a second (16.7 ms) on every screen. Presses use the browser
 | Mid | The original Noise on Digits, Sequence, Grid and Track; regular distractions elsewhere |
 | High | Dense distractions and drifting shapes |
 
-- Distractions resemble the task: false targets in Aim, colour words in Stroop, letters in N-Back.
+- Distractions resemble the task: false targets in Aim, colour words in Stroop, letters in N-Back, numbers in Math.
 - Sound adds tones and hiss. Mid and High also speak stray words, if the browser has a local English voice.
 - Each level, with and without sound, keeps its own records.
-- Recall, Just Frame and Link have no noise.
+- Recall and the frame tests have no noise.
 - Noise shows fast-changing content. Reduced-motion settings do not remove it. Leave it off if flashing is a problem.
 
 ## What to expect
@@ -69,9 +86,12 @@ Practice reliably improves the tests themselves. Transfer to everyday memory and
 
 ## Controls
 
-- Space, Enter or tap: start, Reaction, Timing, Just Frame, Link, Go / No-Go, N-Back
-- Left and Right: Choice, Flanker, Match, Equal, the arrow in Glance, place and letter in Dual
+- Space, Enter or tap: start, Reaction, Timing, Just Frame, Link, Window, Hold, Mash, Go / No-Go, N-Back
+- F and J, or two thumbs: Double
+- Arrow keys or on-screen arrows: Route
+- Left and Right: Choice, Flanker, Match, Equal, Larger, Prime, the arrow in Glance, place and letter in Dual
 - 1 to 8 or tap: position in Glance
+- 1 to 6 or tap: tiles in Make
 - R, G, B, Y: Stroop
 - Esc: stop a run, or return to the index
 
@@ -99,7 +119,7 @@ Noise ids add `-noise-low`, `-noise` or `-noise-high`, then `-sound` when sound 
 - `js/store.js` records and deck
 - `js/views/` index and test pages
 - `js/main.js` router, `js/theme.js` appearance, `js/core.js` helpers
-- `css/style.css` layout and Calm, `css/bold.css` Bold
+- `css/style.css` layout, `css/bold.css` Bold, `css/calm.css` Calm
 - `sw.js` offline cache
 
 To add a test, write its function in `js/tests/` and add one entry to `TESTS`. Add new files to `ASSETS` in `sw.js`.
@@ -108,5 +128,6 @@ The app uses ES modules, so open it through a web server, not as a local file.
 
 ## Next steps
 
+- Play the new frame tests on the keyboards, phones and screens you use
 - Publish it and move old records across
 - Test sound and speech on the phones you use

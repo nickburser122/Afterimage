@@ -1,12 +1,3 @@
-.tools{display:flex;gap:6px}
-.theme.skin::before{border-color:var(--hot);background:var(--hot)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
-@media (max-width:1000px){
-.tools{margin-left:auto}
-.top nav{order:1;width:100%;margin-left:-10px}
-.top nav a{padding:8px 10px}
-}
-
 :root[data-skin=bold]{
 --bg:light-dark(#ffcfdb,#0a2a21);
 --bg2:light-dark(#ffe5ec,#0f382c);
@@ -22,39 +13,88 @@
 --cell:light-dark(#f8bccb,#1a4b3d);
 --disp:'Unbounded','Geist',system-ui,sans-serif;
 --round:0px;
+--ease:cubic-bezier(.1,.9,.1,1);
 
-.wordmark{font:700 17px/1 var(--disp);letter-spacing:-.04em}
+& main>*{animation:cut .3s steps(6) both}
+.panel{animation-duration:.2s}
+
+.wordmark{font-size:16px;font-weight:800;letter-spacing:-.05em}
+.top{box-shadow:0 4px 0 var(--ink)}
+.top nav a,.theme,.seg,.seg button,.btn,.key,.cell,.spot,.twin i,.lamps i{border-radius:0}
+.btn.start{border-radius:50%}
 .top nav a[aria-current]{background:var(--ink);color:var(--bg)}
+.theme{border-color:var(--ink);color:var(--ink)}
+.theme:hover{background:var(--ink);color:var(--bg)}
 
-.head h1{font:800 clamp(2rem,11.2vw,9.4rem)/.95 var(--disp);letter-spacing:-.065em}
-.todayhead h2,.grouphead h2{font-weight:700;letter-spacing:-.04em}
-.step .name,.row .name{font-weight:600;letter-spacing:-.04em}
+.head h1,.score b{text-shadow:.045em .035em 0 var(--hot)}
+.head h1{font-size:clamp(2rem,11.2vw,9.4rem);font-weight:800;letter-spacing:-.065em}
+.head p{color:var(--ink);font-weight:500}
+
+.todayhead{background:var(--ink);color:var(--bg)}
+.todayhead h2,.grouphead h2{font-weight:800;letter-spacing:-.05em}
+.todayhead .label{color:inherit}
+.todayhead .btn{background:var(--hot);color:var(--onhot)}
+.todayhead .btn:is(:hover,:focus-visible){background:var(--go);color:var(--on)}
+.step .name,.row .name{font-weight:700;letter-spacing:-.045em}
 .step .name{font-size:1.05rem}
+.step:is(:hover,:focus-visible),.row:is(:hover,:focus-visible){box-shadow:inset 10px 0 0 var(--hot)}
+.illusion{background:
+linear-gradient(var(--bg2) 58%,transparent),
+radial-gradient(circle,var(--cell) 30%,transparent 33%) 0 0/16px 16px,
+var(--bg2)}
+
+.index{border-color:var(--ink);box-shadow:0 -4px 0 var(--ink)}
 .row .name{font-size:clamp(1.05rem,1.7vw,1.35rem)}
-.row .bestcol b{font-weight:600;font-size:1.25rem;letter-spacing:-.04em}
+.row .bestcol b{font-size:1.25rem;font-weight:700;letter-spacing:-.04em}
 
-.meta h1{font:800 clamp(1.6rem,2.5vw,2.2rem)/1.05 var(--disp);letter-spacing:-.05em;overflow-wrap:anywhere}
-.figures dd{font-size:1.1rem;font-weight:600;letter-spacing:-.04em}
-.intro h2{font-weight:800;letter-spacing:-.05em}
+.meta h1{font-size:clamp(1.4rem,2.1vw,1.8rem);font-weight:800;letter-spacing:-.055em}
+.figures{border-color:var(--ink)}
+.figures dd{font-size:1.1rem;font-weight:700;letter-spacing:-.04em}
+.intro h2{font-size:1.7rem;font-weight:800;letter-spacing:-.055em}
+.spark path{stroke-width:3;opacity:1;stroke-linecap:butt;stroke-linejoin:miter}
+.spark i{border-radius:0;box-shadow:none}
 
-.btn{border-radius:0;font-weight:600}
-.btn.start{border-radius:50%;font-weight:700;letter-spacing:-.03em}
-.key,.cell,.spot,.twin i{border-radius:0}
+.btn.start{font-weight:800;letter-spacing:-.04em}
+.btn:active{transform:translate(3px,3px)}
+.seg{border-color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.on button[aria-pressed=true]{background:var(--stop);color:var(--bg)}
+.key{border-color:var(--ink)}
 .key:focus-visible,.cell:focus-visible{border-radius:0}
+.key[data-kind=ok]{border-color:var(--acc)}
+.key[data-kind=bad]{border-color:var(--stop)}
+.tile{font-size:1.25rem;font-weight:700}
+
+.score b{font-size:clamp(3.6rem,19cqw,10rem);font-weight:800;letter-spacing:-.065em}
+.big{font-size:clamp(2.2rem,12cqw,7rem);font-weight:800;letter-spacing:-.06em}
+.word{font-size:clamp(2.4rem,14cqw,7rem);font-weight:800;letter-spacing:-.05em}
+.digits{font-family:var(--disp);font-size:clamp(1.4rem,calc(104cqw / var(--len)),7.5rem);font-weight:700;letter-spacing:-.02em}
+.entry{border-bottom-color:var(--ink);font-family:var(--disp);font-size:clamp(1.6rem,7cqw,3.4rem);font-weight:600;letter-spacing:-.03em}
+.sum,.versus{font-weight:700;letter-spacing:-.05em}
+.sum{font-size:clamp(1.8rem,8.6cqw,4.8rem)}
+.sum.tall{font-size:clamp(1.25rem,5.2cqw,2.1rem)}
+.sum.long{font-size:clamp(1.05rem,5cqw,2.9rem)}
+.versus{font-size:clamp(1.6rem,6cqw,3.2rem)}
+.versus.near{font-size:clamp(1rem,4.6cqw,2.8rem)}
+.cueword,.answer{font-size:clamp(1.5rem,6.2cqw,3.4rem);font-weight:700;letter-spacing:-.05em}
+.board.order .cell,.board.dual .cell{font-family:var(--disp);font-weight:700}
+
 .glance[data-phase=show] .spot.goal{border-radius:50%}
 .mark[data-kind=stop]{border-width:7px;border-radius:0}
-
-.score b{font:800 clamp(3.6rem,19cqw,10rem)/.95 var(--disp);letter-spacing:-.065em}
-.big{font:800 clamp(2.2rem,12cqw,7rem)/1 var(--disp);letter-spacing:-.06em}
-.word{font:800 clamp(2.4rem,14cqw,7rem)/1 var(--disp);letter-spacing:-.05em}
-.digits{font:700 clamp(1.4rem,calc(104cqw / var(--len)),7.5rem)/1 var(--disp);letter-spacing:-.02em}
-.entry{font:600 clamp(1.6rem,7cqw,3.4rem)/1.3 var(--disp);letter-spacing:-.03em}
-.sum,.versus{font-weight:700;letter-spacing:-.05em}
-.sum{font-size:clamp(1.9rem,9cqw,4.8rem)}
-.versus{font-size:clamp(1.6rem,6cqw,3.2rem)}
-.cueword,.answer{font-weight:700;font-size:clamp(1.5rem,6.2cqw,3.4rem);letter-spacing:-.05em}
-.board.order .cell,.board.dual .cell{font-family:var(--disp);font-weight:700}
+.cell.lit,.cell.hit{box-shadow:none}
+.lamps i{border-width:4px}
+.lamps i.on{border-color:var(--go);box-shadow:8px 8px 0 var(--hot)}
+.lane b{background:var(--hot)}
+.lane.route b{width:8px;margin-left:-4px}
 .pips i{width:18px;height:6px;border-radius:0}
 .bar{height:8px;background:var(--hot)}
-.spark path{stroke-width:2.5;opacity:1}
 }
+
+:root[data-skin=bold] body:not(.running) .stage{background:
+linear-gradient(var(--bg2) 62%,transparent 130%),
+radial-gradient(circle,var(--cell) 30%,transparent 33%) 0 0/16px 16px,
+var(--bg2)}
+
+:root[data-skin=bold]::view-transition-old(root){animation:none}
+:root[data-skin=bold]::view-transition-new(root){animation:cut .4s steps(10) both;mix-blend-mode:normal}
+@keyframes cut{from{clip-path:inset(0 100% 0 0)}}

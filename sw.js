@@ -1,8 +1,9 @@
-const CACHE = 'afterimage-v2';
+const CACHE = 'afterimage-v3';
 const ASSETS = [
   'index.html',
   'css/style.css',
   'css/bold.css',
+  'css/calm.css',
   'js/main.js',
   'js/core.js',
   'js/device.js',

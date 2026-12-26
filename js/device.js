@@ -6,6 +6,8 @@ export const EFFECTS = {
   jitter: ['Uneven input delay', 'Moves single results'],
   drops: ['Dropped frames', 'That attempt runs again'],
   pointer: ['Mouse or touch', 'Gives different times'],
+  poll: ['Keyboard scan rate', 'Can split keys pressed together'],
+  travel: ['Key travel', 'Changes how fast you can press'],
   size: ['Window size', 'Changes the distances'],
   typing: ['Keyboard', 'Changes typing speed']
 };

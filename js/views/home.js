@@ -117,7 +117,7 @@ export function homeView(only, refresh) {
   return h('section', { class: 'home' },
     h('div', { class: 'head' },
       only ? h('h1', { text: only.name }) : h('h1', { text: 'Afterimage' }),
-      h('p', { text: only ? only.note : `${TESTS.length} tests of speed, focus and memory` })),
+      h('p', { text: only ? only.note : `${TESTS.length} tests of speed, frames, focus, math and memory` })),
     !only && h('div', { class: 'hero' }, today(), stare()),
     groups,
     h('div', { class: 'foot' },
