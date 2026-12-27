@@ -1,34 +1,11 @@
 :root[data-skin=bold]{
---bg:light-dark(#ffcfdb,#0a2a21);
---bg2:light-dark(#ffe5ec,#0f382c);
---ink:light-dark(#0b3527,#ffd6df);
---dim:light-dark(#48594f,#c9a3ad);
---line:light-dark(rgba(11,53,39,.2),rgba(255,214,223,.2));
---hot:#ff5436;
---onhot:#08241b;
---go:#4fe9a5;
---acc:light-dark(#08694a,#5ef2b0);
---on:#08241b;
---stop:light-dark(#b91805,#ff7a5f);
---cell:light-dark(#f8bccb,#1a4b3d);
---disp:'Unbounded','Geist',system-ui,sans-serif;
---round:0px;
---ease:cubic-bezier(.1,.9,.1,1);
-
-& main>*{animation:cut .3s steps(6) both}
+& main>:not(.shell){animation:cut .3s steps(6) both}
 .panel{animation-duration:.2s}
 
-.wordmark{font-size:16px;font-weight:800;letter-spacing:-.05em}
-.top{box-shadow:0 4px 0 var(--ink)}
-.top nav a,.theme,.seg,.seg button,.btn,.key,.cell,.spot,.twin i,.lamps i{border-radius:0}
+.seg,.seg button,.btn,.key,.cell,.spot,.twin i,.plane i,.layer,.lamps i{border-radius:0}
 .btn.start{border-radius:50%}
-.top nav a[aria-current]{background:var(--ink);color:var(--bg)}
-.theme{border-color:var(--ink);color:var(--ink)}
-.theme:hover{background:var(--ink);color:var(--bg)}
-
-.head h1,.score b{text-shadow:.045em .035em 0 var(--hot)}
-.head h1{font-size:clamp(2rem,11.2vw,9.4rem);font-weight:800;letter-spacing:-.065em}
-.head p{color:var(--ink);font-weight:500}
+.score b{text-shadow:.045em .035em 0 var(--hot)}
+.layer[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink),7px 7px 0 var(--go)}
 
 .todayhead{background:var(--ink);color:var(--bg)}
 .todayhead h2,.grouphead h2{font-weight:800;letter-spacing:-.05em}

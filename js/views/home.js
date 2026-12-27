@@ -4,6 +4,8 @@ import { session } from '../session.js';
 import { clean, deck, stats, store } from '../store.js';
 import { fmt, unitOf } from './format.js';
 
+const shell = document.querySelector('.shell');
+const intro = shell.querySelector('.head').cloneNode(true);
 let notice = '';
 
 function exportRecords() {
@@ -45,9 +47,9 @@ function row(t) {
   return h('a', { class: 'row', href: `#/${t.id}` },
     h('span', { class: 'name', text: t.name }),
     h('span', { class: 'rule', text: t.rule }),
-    h('span', { class: 'bestcol' },
+    h('span', { class: 'bestcol' + (s.n ? '' : ' none') },
       h('b', { text: fmt(t, s.best) }),
-      h('small', { text: (s.n ? unitOf(t, s.best) : 'no runs yet') + (loud.n ? ` · noise ${fmt(t, loud.best)}` : '') })));
+      (s.n || loud.n) && h('small', { text: [s.n && unitOf(t, s.best), loud.n && `noise ${fmt(t, loud.best)}`].filter(Boolean).join(' · ') })));
 }
 
 function today() {
@@ -57,6 +59,7 @@ function today() {
       h('h2', { id: 'today', text: 'Today' }),
       h('span', { class: 'label', text: `${s.done} / ${s.steps.length} done` }),
       s.next && h('a', { class: 'btn', href: `#/${s.next.test.id}`, text: s.done ? 'Continue' : 'Begin' })),
+    h('div', { class: 'meter', style: `--p:${(s.done / s.steps.length * 100).toFixed(1)}%`, 'aria-hidden': 'true' }),
     h('ol', { class: 'steps' }, s.steps.map(({ test, done }) =>
       h('li', null, h('a', { class: 'step' + (done ? ' done' : ''), href: `#/${test.id}` },
         h('span', { class: 'label', text: done ? 'Done' : GROUPS.find(g => g.id === test.group).name }),
@@ -114,15 +117,15 @@ export function homeView(only, refresh) {
     if (b) b.focus();
   });
 
-  return h('section', { class: 'home' },
-    h('div', { class: 'head' },
-      only ? h('h1', { text: only.name }) : h('h1', { text: 'Afterimage' }),
-      h('p', { text: only ? only.note : `${TESTS.length} tests of speed, frames, focus, math and memory` })),
-    !only && h('div', { class: 'hero' }, today(), stare()),
-    groups,
+  const first = !only && shell.isConnected && shell.childElementCount === 1;
+  const page = first ? shell : h('section', { class: 'home' },
+    only ? h('div', { class: 'head' }, h('h1', { text: only.name }), h('p', { text: only.note })) : intro.cloneNode(true));
+  if (!only) page.append(h('div', { class: 'hero' }, today(), stare()));
+  page.append(...groups,
     h('div', { class: 'foot' },
       h('span', { class: 'label' + (note ? ' note' : ''), role: 'status', text: note || 'Records stay in this browser' }),
       h('div', { class: 'acts' },
         has && h('button', { class: 'link label', type: 'button', text: 'Export', onclick: exportRecords }),
         load, has && erase, file)));
+  return page;
 }

@@ -1,4 +1,4 @@
-const CACHE = 'afterimage-v3';
+const CACHE = 'afterimage-v4';
 const ASSETS = [
   'index.html',
   'css/style.css',
@@ -21,6 +21,7 @@ const ASSETS = [
   'js/tests/focus.js',
   'js/tests/numbers.js',
   'js/tests/memory.js',
+  'js/tests/puzzle.js',
   'js/tests/recall.js',
   'fonts/geist.woff2',
   'fonts/geist-mono.woff2',

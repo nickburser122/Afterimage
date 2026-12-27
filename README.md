@@ -1,11 +1,14 @@
 # Afterimage
 
-Static trainer for reaction speed, frame timing, focus, math, short-term and long-term memory. Thirty-seven tests, no build step, no backend, works offline after the first load over HTTPS or localhost.
+Static trainer for reaction speed, frame timing, focus, math, short-term and long-term memory, plus one visual puzzle. Thirty-eight tests, no build step, no backend, works offline after the first load over HTTPS or localhost.
 
-Copied from `github.com/nickburser122/Afterimage` at commit `ac89453`. This version has not been deployed.
+Copied from `github.com/nickburser122/Afterimage` (`main`, December 2026). This version has not been deployed.
 
 ## What changed
 
+- Overlay is a new visual puzzle in its own Puzzle group.
+- The title, intro and navigation are static HTML with inline styles, so the first screen does not wait for scripts or stylesheets.
+- Tests without records show a quiet dash, Today has a progress bar, and group titles stay in view on wide screens.
 - Math has twelve tests, ten of them new.
 - Frames has seven tests, five of them new. A strip shows how many frames early or late each press was.
 - Bold and Calm each have their own shapes, motion and type. Both use the same layout measurements.
@@ -17,12 +20,13 @@ Copied from `github.com/nickburser122/Afterimage` at commit `ac89453`. This vers
 | Path | View |
 | --- | --- |
 | `#/` | Today and every test |
-| `#/speed`, `#/frames`, `#/focus`, `#/short`, `#/numbers`, `#/long` | One group |
+| `#/speed`, `#/frames`, `#/focus`, `#/short`, `#/numbers`, `#/puzzle`, `#/long` | One group |
 | `#/reaction`, `#/choice`, `#/aim`, `#/timing`, `#/glance` | Speed |
 | `#/frame`, `#/link`, `#/window`, `#/hold`, `#/double`, `#/route`, `#/mash` | Frames |
 | `#/inhibit`, `#/stroop`, `#/flanker`, `#/match`, `#/track` | Focus |
 | `#/sequence`, `#/digits`, `#/reverse`, `#/grid`, `#/order`, `#/nback`, `#/dual` | Short-term |
 | `#/sums`, `#/times`, `#/divide`, `#/column`, `#/missing`, `#/remainder`, `#/next`, `#/chain`, `#/make`, `#/larger`, `#/prime`, `#/equal` | Math |
+| `#/overlay` | Puzzle |
 | `#/recall` | Long-term |
 
 ## Frame tests
@@ -51,6 +55,16 @@ Limits:
 - Make: pick tiles that add up to the target. Any combination that works counts.
 - Larger, Prime and Equal: twenty left or right answers. Times are saved from 80% accuracy.
 
+## Puzzle
+
+Overlay shows a target and four to eight layers. Pick the stated number of layers that make the target when stacked. Two lit tiles in the same place cancel out; three leave it lit.
+
+- Twelve generated puzzles, growing from 3 × 3 to 5 × 5 tiles and from two layers to five.
+- Each has exactly one answer. The layers are checked so that no other combination gives the same picture.
+- Every layer is symmetrical in some way, which gives you something to reason from.
+- There is no clock. A miss shows which tiles are off and lets you try the same puzzle again. The third miss ends the run.
+- The score is the number of puzzles solved. It has no noise and is not part of Today, because it can take much longer than the other steps.
+
 ## Other tests
 
 - Match: two patterns, same or different. One tile may have moved.
@@ -64,7 +78,7 @@ Limits:
 - Bold: pink and deep green, Unbounded, square edges, hard double-print shadows, stepped motion.
 - Calm: blue and yellow, light Geist, round shapes, soft glow, slow motion.
 
-`css/style.css` owns spacing, box sizes and line heights. The skin files change colour, type, shape and motion. Stage patterns are hidden during a run.
+`index.html` holds the colour and font tokens of both styles, plus the header and title styles. `css/style.css` owns spacing, box sizes and line heights for everything else. The skin files change colour, type, shape and motion. Stage patterns are hidden during a run.
 
 ## Noise
 
@@ -77,7 +91,7 @@ Limits:
 - Distractions resemble the task: false targets in Aim, colour words in Stroop, letters in N-Back, numbers in Math.
 - Sound adds tones and hiss. Mid and High also speak stray words, if the browser has a local English voice.
 - Each level, with and without sound, keeps its own records.
-- Recall and the frame tests have no noise.
+- Recall, Overlay and the frame tests have no noise.
 - Noise shows fast-changing content. Reduced-motion settings do not remove it. Leave it off if flashing is a problem.
 
 ## What to expect
@@ -92,6 +106,7 @@ Practice reliably improves the tests themselves. Transfer to everyday memory and
 - Left and Right: Choice, Flanker, Match, Equal, Larger, Prime, the arrow in Glance, place and letter in Dual
 - 1 to 8 or tap: position in Glance
 - 1 to 6 or tap: tiles in Make
+- 1 to 8 or tap: layers in Overlay; Enter lays them
 - R, G, B, Y: Stroop
 - Esc: stop a run, or return to the index
 
@@ -122,12 +137,16 @@ Noise ids add `-noise-low`, `-noise` or `-noise-high`, then `-sound` when sound 
 - `css/style.css` layout, `css/bold.css` Bold, `css/calm.css` Calm
 - `sw.js` offline cache
 
-To add a test, write its function in `js/tests/` and add one entry to `TESTS`. Add new files to `ASSETS` in `sw.js`.
+To add a test, write its function in `js/tests/` and add one entry to `TESTS`. Add new files to `ASSETS` in `sw.js` and new modules to the `modulepreload` list in `index.html`. A new group also needs a link in the `index.html` navigation.
+
+The stylesheets sit at the end of `body` on purpose: the title paints first, and `js/main.js` still waits for them.
 
 The app uses ES modules, so open it through a web server, not as a local file.
 
 ## Next steps
 
+- Measure LCP on the published address, on a phone
+- Play Overlay to the end and adjust `LEVELS` in `js/tests/puzzle.js` if it is too easy or hard
 - Play the new frame tests on the keyboards, phones and screens you use
 - Publish it and move old records across
 - Test sound and speech on the phones you use

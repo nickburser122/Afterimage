@@ -1,4 +1,3 @@
-import { h } from './core.js';
 import { GROUPS, TESTS } from './registry.js';
 import { homeView } from './views/home.js';
 import { halt, testView } from './views/test.js';
@@ -20,11 +19,11 @@ function route(keepScroll) {
   });
   const title = test || group;
   document.title = title ? `${title.name} · ${NAME}` : NAME;
-  view.replaceChildren(test ? testView(test, () => route()) : homeView(group, () => route(true)));
+  const page = test ? testView(test, () => route()) : homeView(group, () => route(true));
+  if (!page.isConnected) view.replaceChildren(page);
+  delete document.documentElement.dataset.deep;
   if (keepScroll !== true) window.scrollTo(0, 0);
 }
-
-nav.append(...GROUPS.map(g => h('a', { href: `#/${g.id}`, text: g.name })));
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;

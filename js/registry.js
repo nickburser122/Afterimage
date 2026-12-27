@@ -4,6 +4,7 @@ import { flanker, inhibit, match, stroop, track } from './tests/focus.js';
 import { double, frame, hold, link, mash, route, shrink } from './tests/frames.js';
 import { digits, dual, grid, nback, order, reverse, sequence } from './tests/memory.js';
 import { chain, column, divide, equal, larger, make, missing, pace, prime, remainder, sums, times } from './tests/numbers.js';
+import { overlay, overlayDemo } from './tests/puzzle.js';
 import { recall, recallSide, recallStatus } from './tests/recall.js';
 
 export const GROUPS = [
@@ -12,6 +13,7 @@ export const GROUPS = [
   { id: 'focus', name: 'Focus', note: 'Hold on to what matters' },
   { id: 'short', name: 'Short-term', note: 'Keep it for seconds' },
   { id: 'numbers', name: 'Math', note: 'Work it out in your head' },
+  { id: 'puzzle', name: 'Puzzle', note: 'No clock. Look, then think' },
   { id: 'long', name: 'Long-term', note: 'Keep it for months' }
 ];
 
@@ -55,6 +57,7 @@ export const TESTS = [
   { id: 'larger', group: 'numbers', name: 'Larger', unit: 'ms', lower: true, device: ['screen', 'input'], rule: 'Pick the side worth more. Products, fractions and percentages.', noise: 'Stray numbers above and below.', lure: 'numbers', clear: [44, 24], run: larger },
   { id: 'prime', group: 'numbers', name: 'Prime', unit: 'ms', lower: true, device: ['screen', 'input'], rule: 'Say if the number is prime. All of them are odd.', noise: 'Stray numbers around the real one.', lure: 'numbers', clear: [30, 24], run: prime },
   { id: 'equal', group: 'numbers', name: 'Equal', unit: 'ms', lower: true, device: ['screen', 'input'], rule: 'Two sums. Say if they come to the same number.', noise: 'Stray numbers above and below the sums.', lure: 'numbers', clear: [44, 24], run: equal },
+  { id: 'overlay', group: 'puzzle', name: 'Overlay', unit: 'puzzles', lower: false, rule: 'Choose the layers that make the target. Where two lit tiles meet, both go out. Twelve puzzles, three misses.', run: overlay, demo: overlayDemo },
   { id: 'recall', group: 'long', name: 'Recall', unit: 'pairs', lower: false, rule: 'Learn pairs. They return after 1, 3, 7, 14, 30, 60 and 120 days.', run: recall, side: recallSide, status: recallStatus }
 ];
 

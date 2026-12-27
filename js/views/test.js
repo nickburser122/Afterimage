@@ -135,6 +135,7 @@ export function testView(t, leave) {
       h('div', { class: 'label', text: place }),
       h('h2', { text: t.name }),
       h('p', { text: t.rule })),
+    t.demo && t.demo(),
     btn,
     h('div', { class: 'label keyhint', text: 'Space' }),
     controls(),
