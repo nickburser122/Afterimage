@@ -253,7 +253,17 @@ a.btn{display:inline-block;text-decoration:none}
 .plane.mine i.on{background:var(--hot)}
 .demo{display:flex;align-items:center;gap:14px;color:var(--dim);font:500 20px/1 var(--sans)}
 .demo .plane{width:62px}
-.overlay{gap:18px;padding:60px 14px 26px}
+.plane i.gone{background:none}
+.plane i.move{background:var(--go)}
+.plane i.hole{background:var(--ink);clip-path:circle(42%)}
+.puzzle{gap:18px;padding:60px 14px 26px}
+.puzzle .label{text-align:center}
+.puzzle .board{width:min(70cqw,40vh,340px)}
+.folds{display:flex;flex-wrap:wrap;justify-content:center;gap:12px clamp(10px,3cqw,24px)}
+.folds>div{display:grid;gap:6px;width:min(15cqw,12vh,92px)}
+.cell.mine{background:var(--hot);border-color:var(--hot)}
+.cell.gap{visibility:hidden}
+.board.solved .cell.lit{background:var(--go);border-color:var(--go)}
 .planes{display:flex;gap:clamp(20px,7cqw,64px)}
 .planes>div{display:grid;gap:10px;text-align:center}
 .planes .plane{width:min(38cqw,30vh,260px)}
@@ -268,13 +278,24 @@ a.btn{display:inline-block;text-decoration:none}
 .layer[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink);transform:translateY(-5px)}
 .layer.now{background:var(--go)}
 .layer:focus-visible{border-radius:16px}
-.overlay .label{text-align:center}
 .btn:disabled{opacity:.35;pointer-events:none}
 @media (hover:hover){.layer:hover{border-color:var(--ink)}}
 
 .pair{padding:0 20px;text-align:center;overflow-wrap:anywhere}
 .cueword{font:400 clamp(1.9rem,8cqw,4.2rem)/clamp(2rem,8.4cqw,4.4rem) var(--disp);letter-spacing:-.03em}
 .answer{margin-top:14px;font:400 clamp(1.9rem,8cqw,4.2rem)/clamp(2rem,8.4cqw,4.4rem) var(--disp);letter-spacing:-.03em;color:var(--acc)}
+
+.crest{width:min(50cqw,30vh,230px);margin:0 auto}
+.crest svg{display:block;width:100%}
+.crest .a{fill:var(--hot)}
+.crest .b{fill:var(--go)}
+.crest .sign{fill:var(--ink);stroke:var(--bg2);stroke-width:7;stroke-linejoin:round;paint-order:stroke}
+.crest .rim{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+.place{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 14px 22px;text-align:center}
+.entryform .place{padding-bottom:0}
+.thing{font:500 clamp(1.25rem,5cqw,2.1rem)/1.25 var(--disp);letter-spacing:-.03em}
+.place .board{width:min(72cqw,44vh,380px)}
+.cell.wall{border-color:transparent;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ink) 60%,transparent) 0 3px,transparent 3px 8px);cursor:default}
 
 .noise{display:flex;flex-direction:column;align-items:center;gap:10px}
 .noiserow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px}

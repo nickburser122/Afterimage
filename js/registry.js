@@ -4,8 +4,12 @@ import { flanker, inhibit, match, stroop, track } from './tests/focus.js';
 import { double, frame, hold, link, mash, route, shrink } from './tests/frames.js';
 import { digits, dual, grid, nback, order, reverse, sequence } from './tests/memory.js';
 import { chain, column, divide, equal, larger, make, missing, pace, prime, remainder, sums, times } from './tests/numbers.js';
-import { overlay, overlayDemo } from './tests/puzzle.js';
-import { recall, recallSide, recallStatus } from './tests/recall.js';
+import { fold, foldDemo } from './tests/puzzle/fold.js';
+import { halves, halvesDemo } from './tests/puzzle/halves.js';
+import { overlay, overlayDemo } from './tests/puzzle/overlay.js';
+import { crest, crests } from './tests/long/crest.js';
+import { places, spots } from './tests/long/places.js';
+import { pairs, recall, recallSide } from './tests/long/recall.js';
 
 export const GROUPS = [
   { id: 'speed', name: 'Speed', note: 'See it, answer it' },
@@ -58,8 +62,14 @@ export const TESTS = [
   { id: 'prime', group: 'numbers', name: 'Prime', unit: 'ms', lower: true, device: ['screen', 'input'], rule: 'Say if the number is prime. All of them are odd.', noise: 'Stray numbers around the real one.', lure: 'numbers', clear: [30, 24], run: prime },
   { id: 'equal', group: 'numbers', name: 'Equal', unit: 'ms', lower: true, device: ['screen', 'input'], rule: 'Two sums. Say if they come to the same number.', noise: 'Stray numbers above and below the sums.', lure: 'numbers', clear: [44, 24], run: equal },
   { id: 'overlay', group: 'puzzle', name: 'Overlay', unit: 'puzzles', lower: false, rule: 'Choose the layers that make the target. Where two lit tiles meet, both go out. Twelve puzzles, three misses.', run: overlay, demo: overlayDemo },
-  { id: 'recall', group: 'long', name: 'Recall', unit: 'pairs', lower: false, rule: 'Learn pairs. They return after 1, 3, 7, 14, 30, 60 and 120 days.', run: recall, side: recallSide, status: recallStatus }
+  { id: 'fold', group: 'puzzle', name: 'Fold', unit: 'puzzles', lower: false, rule: 'Paper is folded, then punched. Mark every hole in the open sheet. Twelve puzzles, three misses.', run: fold, demo: foldDemo },
+  { id: 'halves', group: 'puzzle', name: 'Halves', unit: 'puzzles', lower: false, rule: 'Cut the shape into two identical pieces. Turned and flipped pieces count. Twelve puzzles, three misses.', run: halves, demo: halvesDemo },
+  { id: 'recall', group: 'long', name: 'Recall', unit: 'pairs', lower: false, rule: 'Learn pairs. They return after 1, 3, 7, 14, 30, 60 and 120 days.', run: recall, side: recallSide, deck: pairs },
+  { id: 'crest', group: 'long', name: 'Crest', unit: 'crests', lower: false, rule: 'Put names to emblems. Each returns on the same days as Recall. One wrong letter is forgiven.', run: crest, deck: crests },
+  { id: 'places', group: 'long', name: 'Places', unit: 'places', lower: false, rule: 'Remember where things are kept, room by room. Each returns on the same days as Recall.', run: places, deck: spots }
 ];
+
+export const DECKS = TESTS.filter(t => t.deck).map(t => t.deck);
 
 export const noiseIds = t => (t.noise ? VARIANTS.map(v => t.id + v) : []);
 export const allIds = t => [t.id, ...noiseIds(t)];

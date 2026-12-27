@@ -1,7 +1,6 @@
 import { avg } from './core.js';
 
 const KEY = 'reaction-time.v1';
-const DECK = 'afterimage.deck';
 const LIMIT = 200;
 
 const read = key => {
@@ -60,50 +59,56 @@ export const store = {
   }
 };
 
-const isText = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 80;
-const cards = a => (Array.isArray(a) ? a : [])
-  .filter(c => c && isText(c.id) && isText(c.cue) && isText(c.ans))
-  .map(c => ({
-    id: c.id,
-    cue: c.cue,
-    ans: c.ans,
-    own: c.own === true,
-    box: Math.max(-1, Math.floor(num(c.box, -1))),
-    due: num(c.due, 0),
-    born: num(c.born, 0),
-    last: num(c.last, 0)
-  }));
+export const isText = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 80;
+export const isIndex = (v, size) => Number.isInteger(v) && v >= 0 && v < size;
 
-export const deck = {
-  list() { return cards(read(DECK)); },
-  put(card) {
-    const all = this.list();
-    const i = all.findIndex(c => c.id === card.id);
-    if (i < 0) all.push(card); else all[i] = card;
-    return write(DECK, all);
-  },
-  make(cue, ans, own) {
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    return { id, cue, ans, own, box: -1, due: 0, born: 0, last: 0 };
-  },
-  remove(id) { return write(DECK, this.list().filter(c => c.id !== id)); },
-  merge(src) {
-    const all = this.list();
-    let changed = 0;
-    for (const c of cards(src)) {
-      const i = all.findIndex(x => x.id === c.id);
-      if (i < 0) all.push(c);
-      else if (c.last > all[i].last) all[i] = c;
-      else continue;
-      changed++;
+// A deck of spaced cards under `afterimage.<name>`. `content` returns the card's own
+// fields, or null when they are not valid; the schedule fields are shared by every deck.
+export function makeDeck(name, content) {
+  const key = `afterimage.${name}`;
+  const cards = a => (Array.isArray(a) ? a : []).flatMap(c => {
+    const own = c && isText(c.id) ? content(c) : null;
+    return own ? [{
+      id: c.id,
+      ...own,
+      box: Math.max(-1, Math.floor(num(c.box, -1))),
+      due: num(c.due, 0),
+      born: num(c.born, 0),
+      last: num(c.last, 0)
+    }] : [];
+  });
+  return {
+    name,
+    list() { return cards(read(key)); },
+    put(card) {
+      const all = this.list();
+      const i = all.findIndex(c => c.id === card.id);
+      if (i < 0) all.push(card); else all[i] = card;
+      return write(key, all);
+    },
+    make(fields) {
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      return { id, ...fields, box: -1, due: 0, born: 0, last: 0 };
+    },
+    remove(id) { return write(key, this.list().filter(c => c.id !== id)); },
+    merge(src) {
+      const all = this.list();
+      let changed = 0;
+      for (const c of cards(src)) {
+        const i = all.findIndex(x => x.id === c.id);
+        if (i < 0) all.push(c);
+        else if (c.last > all[i].last) all[i] = c;
+        else continue;
+        changed++;
+      }
+      if (!changed) return 0;
+      return write(key, all) ? changed : -1;
+    },
+    clear() {
+      try { localStorage.removeItem(key); } catch (e) {}
     }
-    if (!changed) return 0;
-    return write(DECK, all) ? changed : -1;
-  },
-  clear() {
-    try { localStorage.removeItem(DECK); } catch (e) {}
-  }
-};
+  };
+}
 
 export function stats(ids, lower) {
   const list = ids.flatMap(id => clean(store.runs(id))).map(r => r.s);

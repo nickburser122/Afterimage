@@ -9,7 +9,8 @@ const SLOTS = [
   ['flanker', 'inhibit', 'match', 'stroop', 'track'],
   ['nback', 'reverse', 'dual', 'grid'],
   ['times', 'chain', 'divide', 'next', 'sums', 'make', 'larger', 'missing', 'column', 'prime', 'remainder', 'equal'],
-  ['recall']
+  ['recall'],
+  ['crest', 'places']
 ];
 
 export function session() {

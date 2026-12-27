@@ -2,6 +2,7 @@ import { h, scope } from '../core.js';
 import { EFFECTS, display } from '../device.js';
 import { LEVELS, clutter, din, noise } from '../noise.js';
 import { GROUPS, TESTS } from '../registry.js';
+import { deckStatus } from '../schedule.js';
 import { session } from '../session.js';
 import { stats, store } from '../store.js';
 import { fmt, unitOf } from './format.js';
@@ -84,7 +85,8 @@ export function testView(t, leave) {
 
   const stage = h('div', { class: 'stage' });
   const records = h('div', { class: 'records' });
-  const info = t.status && h('p', { class: 'detail', text: t.status() });
+  const info = t.deck && h('p', { class: 'detail', text: deckStatus(t.deck) });
+  const recount = () => { if (info) info.textContent = deckStatus(t.deck); };
 
   const paint = () => {
     const s = read();
@@ -114,7 +116,7 @@ export function testView(t, leave) {
       h('p', { class: 'detail', text: detail || '' }),
       h('div', { class: 'choices' }, again, step && h('a', { class: 'btn', href: `#/${step.id}`, text: `Next: ${step.name}` })),
       controls()));
-    if (info) info.textContent = t.status();
+    recount();
     paint();
     sc.after(500, () => again.focus({ preventScroll: true }));
   };
@@ -150,7 +152,7 @@ export function testView(t, leave) {
       h('p', { class: 'rule', text: t.rule }),
       records,
       devicePanel(t),
-      t.side && t.side(() => { info.textContent = t.status(); }),
+      t.side && t.side(recount),
       h('nav', { class: 'pager label', 'aria-label': 'Adjacent tests' },
         h('a', { href: `#/${prev.id}`, text: `← ${prev.name}` }),
         h('a', { href: `#/${next.id}`, text: `${next.name} →` }))),

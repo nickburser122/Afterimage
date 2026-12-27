@@ -39,6 +39,24 @@ export const sides = (left = '← Left', right = 'Right →') => [
   h('div', { class: 'label side r', text: right })
 ];
 
+// A square board of buttons. Arrow keys move the focus and skip disabled tiles.
+export function tileBoard(n, label, pick) {
+  const cells = Array.from({ length: n * n }, (_, i) => h('button', {
+    class: 'cell', type: 'button', 'aria-label': `Row ${Math.floor(i / n) + 1}, column ${i % n + 1}`, onclick: () => pick(i)
+  }));
+  const move = e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
+    const from = cells.indexOf(e.target);
+    if (!step || from < 0) return;
+    e.preventDefault();
+    const row = i => Math.floor(i / n);
+    for (let to = from + step; cells[to] && (Math.abs(step) === n || row(to) === row(from)); to += step) {
+      if (!cells[to].disabled) return cells[to].focus();
+    }
+  };
+  return { cells, root: h('div', { class: 'board', role: 'group', 'aria-label': label, style: `--n:${n}`, onkeydown: move }, cells) };
+}
+
 export const corner = text => h('div', { class: 'label corner', text });
 
 export function series(sc, total, expect, paint, count, finish, limit = 2500) {

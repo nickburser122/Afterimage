@@ -1,4 +1,4 @@
-const CACHE = 'afterimage-v4';
+const CACHE = 'afterimage-v5';
 const ASSETS = [
   'index.html',
   'css/style.css',
@@ -10,6 +10,7 @@ const ASSETS = [
   'js/store.js',
   'js/noise.js',
   'js/registry.js',
+  'js/schedule.js',
   'js/session.js',
   'js/theme.js',
   'js/views/home.js',
@@ -21,8 +22,16 @@ const ASSETS = [
   'js/tests/focus.js',
   'js/tests/numbers.js',
   'js/tests/memory.js',
-  'js/tests/puzzle.js',
-  'js/tests/recall.js',
+  'js/tests/puzzle/ladder.js',
+  'js/tests/puzzle/tiles.js',
+  'js/tests/puzzle/overlay.js',
+  'js/tests/puzzle/fold.js',
+  'js/tests/puzzle/halves.js',
+  'js/tests/long/review.js',
+  'js/tests/long/words.js',
+  'js/tests/long/recall.js',
+  'js/tests/long/crest.js',
+  'js/tests/long/places.js',
   'fonts/geist.woff2',
   'fonts/geist-mono.woff2',
   'fonts/unbounded.woff2'
